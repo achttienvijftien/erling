@@ -1,0 +1,9 @@
+{
+    "name": "@fixture/ui",
+    "version": "1.0.0",
+    "main": "index.js",
+    "exports": {
+        ".": "./index.js",
+        "./index.css": "./index.css"
+    }
+}

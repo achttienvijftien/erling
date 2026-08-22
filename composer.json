@@ -1,0 +1,21 @@
+{
+    "name": "achttienvijftien/wp-fragments",
+    "description": "Build-compiled design-system component fragments for WordPress, with interactive islands.",
+    "type": "library",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "1815",
+            "email": "it@1815.nl",
+            "homepage": "https://1815.nl"
+        }
+    ],
+    "require": {
+        "php": ">=8.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Achttienvijftien\\WpFragments\\": "src/"
+        }
+    }
+}

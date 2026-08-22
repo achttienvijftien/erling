@@ -1,0 +1,25 @@
+{
+    "name": "@achttienvijftien/wp-fragments",
+    "version": "0.1.0",
+    "description": "Build-compiled design-system component fragments for WordPress, with interactive islands.",
+    "type": "module",
+    "license": "UNLICENSED",
+    "bin": {
+        "wp-fragments": "bin/cli.mjs"
+    },
+    "exports": {
+        "./islands": "./islands/mount.js"
+    },
+    "scripts": {
+        "test": "node test/run.mjs"
+    },
+    "peerDependencies": {
+        "react": ">=18",
+        "react-dom": ">=18"
+    },
+    "devDependencies": {
+        "@fixture/ui": "file:test/fixture/ui",
+        "react": "18.3.1",
+        "react-dom": "18.3.1"
+    }
+}
