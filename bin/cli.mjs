@@ -2,34 +2,54 @@
 /**
  * wp-fragments CLI: compile | icons | extract.
  */
-import { execFileSync } from 'node:child_process';
+import { register } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
+// Component bundles may import their stylesheet, which Node cannot load; the css is collected separately.
+register('data:text/javascript,' + encodeURIComponent('export async function load(url, context, next) { return url.endsWith(".css") ? { format: "module", shortCircuit: true, source: "" } : next(url, context); }'));
+
+const USAGE = 'Usage: wp-fragments <compile|icons|extract> [--root <dir>] [--exclude <dir>]... [--parts <dir>] [--modules <dir>] [--entry <file>] [--handle <name>] [--source <module.js>] [--out <file.php>]';
 const [command, ...rest] = process.argv.slice(2);
 
-const flags = {};
-for (let i = 0; i < rest.length; i += 2) {
-    if (!rest[i].startsWith('--')) {
-        console.error(`Unexpected argument "${rest[i]}"`);
-        process.exit(1);
-    }
-    flags[rest[i].slice(2)] = rest[i + 1];
+let flags;
+try {
+    // Strict parsing rejects unknown flags, missing values and stray arguments.
+    ({ values: flags } = parseArgs({
+        args: rest,
+        strict: true,
+        options: {
+            ...Object.fromEntries(['root', 'parts', 'modules', 'entry', 'handle', 'source', 'out'].map((name) => [name, { type: 'string' }])),
+            exclude: { type: 'string', multiple: true },
+        },
+    }));
+} catch (error) {
+    console.error(`${error.message}\n${USAGE}`);
+    process.exit(1);
 }
 
 const libDir = fileURLToPath(new URL('../lib/', import.meta.url));
 
-switch (command) {
-    case 'compile':
-        await (await import(join(libDir, 'compile.mjs'))).default(flags);
-        break;
-    case 'icons':
-        await (await import(join(libDir, 'icons.mjs'))).default(flags);
-        break;
-    case 'extract':
-        process.stdout.write(execFileSync('php', [join(libDir, 'extract.php'), resolve(flags.root ?? process.cwd())], { encoding: 'utf8' }));
-        break;
-    default:
-        console.error('Usage: wp-fragments <compile|icons|extract> [--root <dir>] [--parts <dir>] [--modules <dir>] [--entry <file>] [--handle <name>] [--source <module.js>] [--out <file.php>]');
-        process.exit(1);
+try {
+    switch (command) {
+        case 'compile':
+            await (await import(join(libDir, 'compile.mjs'))).default(flags);
+            break;
+        case 'icons':
+            await (await import(join(libDir, 'icons.mjs'))).default(flags);
+            break;
+        case 'extract':
+            process.stdout.write((await import(join(libDir, 'extract.mjs'))).callSitesJson(resolve(flags.root ?? process.cwd()), flags.exclude));
+            break;
+        default:
+            console.error(USAGE);
+            process.exit(1);
+    }
+} catch (error) {
+    // A failed child process already printed its message, a BuildError is one readable line, and anything else is a bug that gets its full stack.
+    if (typeof error.status !== 'number') {
+        console.error(error.name === 'BuildError' ? `wp-fragments: ${error.message}` : error);
+    }
+    process.exit(1);
 }

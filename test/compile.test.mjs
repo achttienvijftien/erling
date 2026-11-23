@@ -1,0 +1,226 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert';
+
+import { MARKERS } from '../lib/compile/holes.mjs';
+
+const pkgDir = fileURLToPath(new URL('..', import.meta.url));
+const cli = join(pkgDir, 'bin/cli.mjs');
+const fixture = join(pkgDir, 'test/fixture/consumer');
+const tmp = join(pkgDir, 'test/tmp');
+let parts;
+
+// The compiled fixture partial whose file name starts with the prefix.
+const part = (prefix) => readFileSync(join(tmp, 'parts', parts.find((f) => f.startsWith(prefix))), 'utf8');
+
+// Compile one case directory under test/fixture/cases, returning the finished process.
+const compileCase = (name, partsDir = join(tmp, 'case-parts', name)) =>
+    spawnSync('node', [cli, 'compile', '--root', join(pkgDir, 'test/fixture/cases', name), '--parts', partsDir, '--modules', pkgDir], { encoding: 'utf8' });
+
+before(() => {
+    rmSync(tmp, { recursive: true, force: true });
+    execFileSync('node', [cli, 'compile', '--root', fixture, '--parts', join(tmp, 'parts'), '--modules', pkgDir, '--entry', join(tmp, 'islands.entry.js')], { stdio: 'inherit' });
+    parts = readdirSync(join(tmp, 'parts'));
+});
+
+describe('compile', () => {
+    it('expands the enum and compiles the island', () => {
+        assert.strictEqual(parts.filter((f) => f.startsWith('fixture-ui-button-') && f.endsWith('.php')).length, 2);
+        assert.strictEqual(parts.filter((f) => f.startsWith('fixture-ui-toggle-')).length, 1);
+        assert(parts.includes('fixture-ui.css'));
+    });
+
+    it('escapes per value type', () => {
+        const button = part('fixture-ui-button-');
+        assert(button.includes("esc_html((string) $dynamic['title']())"));
+        assert(button.includes("wp_kses_post((string) $dynamic['children.0.2']())"));
+        assert(button.includes("<?php echo (string) $dynamic['children.1'](); ?>"));
+        assert.strictEqual(button.match(MARKERS), null, 'no marker left unsubstituted');
+        assert(button.includes('ui-label'));
+        assert(!button.includes('data-island'));
+    });
+
+    it('detects islands', () => {
+        const toggle = part('fixture-ui-toggle-');
+        assert(toggle.includes('data-island="@fixture/ui/Toggle"'));
+        assert(toggle.includes('<script type="application/json">'));
+        assert(toggle.includes("wp_enqueue_script('fragment-islands')"));
+
+        const entry = readFileSync(join(tmp, 'islands.entry.js'), 'utf8');
+        assert(entry.includes("from '@fixture/ui'"));
+        assert(entry.includes('mountIslands({'));
+    });
+
+    it('keeps React imports in the generated entry, not in the browser runtime', () => {
+        const entry = readFileSync(join(tmp, 'islands.entry.js'), 'utf8');
+        assert(entry.includes("import { createRoot } from 'react-dom/client';"));
+        assert(entry.includes('}, { createElement, createRoot });'));
+        assert(!/^import .* from '[^.]/m.test(readFileSync(join(pkgDir, 'islands/mount.js'), 'utf8')), 'mount.js imports no packages');
+    });
+
+    it('detects state held in a child component or a custom hook', () => {
+        assert(part('fixture-ui-wrapper-').includes('data-island="@fixture/ui/Wrapper"'));
+        assert(part('fixture-ui-flagged-').includes('data-island="@fixture/ui/Flagged"'));
+        assert(!part('fixture-ui-list-').includes('data-island'));
+        assert(!part('fixture-ui-button-').includes('data-island'));
+    });
+
+    it('detects an event handler on a DOM element without any state', () => {
+        assert(part('fixture-ui-printer-').includes('data-island="@fixture/ui/Printer"'));
+        assert(part('fixture-ui-jsxprinter-').includes('data-island="@fixture/ui/JsxPrinter"'));
+    });
+
+    it('compiles a slot as a bare call', () => {
+        const list = part('fixture-ui-list-');
+        assert(list.includes("<?php $dynamic['children'](); ?>"));
+        assert(!/echo[^;]*\$dynamic\['children'\]/.test(list));
+    });
+
+    it('rejects a slot on an island', () => {
+        const result = compileCase('build-island-slot');
+        assert.notStrictEqual(result.status, 0);
+        assert.match(result.stderr, /interactive fragments do not support closure props/);
+    });
+
+    it('assembles the package css', () => {
+        assert(readFileSync(join(tmp, 'parts', 'fixture-ui.css'), 'utf8').includes('.ui-button'));
+    });
+});
+
+describe('build-time checks', () => {
+    // What the build must refuse, as [description, case directory, text the error must name].
+    const rejected = [
+        ['a prop the component transforms', 'build-transformed-prop', 'title'],
+        ['a prop the component trims', 'build-trimmed-value', 'surrounding spaces'],
+        ['markup that disappears when a value is empty', 'build-empty-value', 'title'],
+        ['markup that depends on a value being a URL', 'build-url-value', 'href'],
+        ['a slot whose parent wraps each child', 'build-wrapped-slot', 'children'],
+        ['markup containing a PHP open tag', 'build-php-tag', '<?'],
+        ['a component that throws while rendering', 'build-render-throws', 'could not be rendered'],
+        ['a component the package does not export', 'build-unknown-export', 'is not exported by @fixture/ui'],
+        ['an html value where only a string can go', 'build-html-attribute', 'only a string can go'],
+    ];
+    for (const [description, name, named] of rejected) {
+        it(`rejects ${description}`, () => {
+            const result = compileCase(name);
+            assert.notStrictEqual(result.status, 0);
+            assert.match(result.stderr, /template\.php:4: /);
+            assert(result.stderr.includes(named), result.stderr);
+        });
+    }
+
+    it('accepts per-child wrapping of a text hole', () => {
+        assert.strictEqual(compileCase('accept-wrapped-text').status, 0);
+    });
+
+    it('compiles a hyphenated key', () => {
+        const result = compileCase('accept-hyphenated-attr');
+        assert.strictEqual(result.status, 0, result.stderr);
+        const dir = join(tmp, 'case-parts/accept-hyphenated-attr');
+        const php = readFileSync(join(dir, readdirSync(dir).find((f) => f.startsWith('fixture-ui-tagged-'))), 'utf8');
+        assert(php.includes(`aria-label="<?php echo esc_html((string) $dynamic['aria-label']()); ?>"`));
+    });
+
+    it('removes stale generated files only', () => {
+        const dir = join(tmp, 'stale-parts');
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, 'stale.php'), '<?php\n// Generated by wp-fragments compile — do not edit.\n?>\n');
+        writeFileSync(join(dir, 'stale.css'), '/* Generated by wp-fragments compile — do not edit. */\n.x{}\n');
+        writeFileSync(join(dir, 'own.php'), '<?php\n// mine\n');
+        writeFileSync(join(dir, 'icon-html.php'), '<?php\n// Generated by wp-fragments icons — do not edit.\n');
+        const result = compileCase('accept-slot', dir);
+        assert.strictEqual(result.status, 0);
+        assert(result.stdout.includes('stale.php removed') && result.stdout.includes('stale.css removed'), result.stdout);
+        const left = readdirSync(dir);
+        assert(!left.includes('stale.php') && !left.includes('stale.css'));
+        assert(left.includes('own.php') && left.includes('icon-html.php'));
+        assert(readFileSync(join(dir, 'fixture-ui.css'), 'utf8').startsWith('/* Generated by wp-fragments compile'));
+    });
+
+    it('leaves compiled files in place when it finds no call sites', () => {
+        const dir = join(tmp, 'kept-parts');
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, 'earlier.php'), '<?php\n// Generated by wp-fragments compile — do not edit.\n?>\n');
+        const result = compileCase('accept-commented-out', dir);
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.match(result.stderr, /no Component::render call sites found/);
+        assert(readdirSync(dir).includes('earlier.php'));
+    });
+
+    it('keeps a line break that follows a hole', () => {
+        assert.strictEqual(compileCase('accept-newline-after-hole').status, 0);
+        const dir = join(tmp, 'case-parts/accept-newline-after-hole');
+        const partial = join(dir, readdirSync(dir).find((f) => f.endsWith('.php')));
+        const stubs = 'function wp_enqueue_style() {} function get_theme_file_uri($p) { return $p; } function esc_html($t) { return $t; }';
+        const output = execFileSync('php', ['-r', `${stubs} $dynamic = ['children.0' => fn() => 'Dennis']; include $argv[1];`, partial], { encoding: 'utf8' });
+        assert(output.includes('Dennis\nis here'), output);
+    });
+
+    it('warns once about a package without css', () => {
+        const base = join(tmp, 'nocss');
+        const pkg = join(base, 'node_modules/@nocss/ui');
+        mkdirSync(pkg, { recursive: true });
+        mkdirSync(join(base, 'root'), { recursive: true });
+        writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@nocss/ui', main: 'index.js' }));
+        writeFileSync(join(pkg, 'index.js'), "exports.Box = () => require('react').createElement('div');\n");
+        writeFileSync(join(base, 'root/template.php'), "<?php\nuse Achttienvijftien\\WpFragments\\Component;\n\nComponent::render('@nocss/ui/Box', []);\nComponent::render('@nocss/ui/Box', ['a' => 1]);\n");
+        const result = spawnSync('node', [cli, 'compile', '--root', join(base, 'root'), '--parts', join(base, 'parts'), '--modules', base], { encoding: 'utf8', env: { ...process.env, NODE_PATH: join(pkgDir, 'node_modules') } });
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(result.stderr.match(/@nocss\/ui/g).length, 1);
+
+        // A package without css gets no stylesheet file and no enqueue line.
+        const files = readdirSync(join(base, 'parts'));
+        assert(!files.some((file) => file.endsWith('.css')));
+        assert(!readFileSync(join(base, 'parts', files[0]), 'utf8').includes('wp_enqueue_style'));
+    });
+});
+
+describe('runtime round trip', () => {
+    let result;
+
+    before(() => {
+        result = JSON.parse(execFileSync('php', [join(pkgDir, 'test/runtime.php'), tmp], { encoding: 'utf8' }));
+    });
+
+    it('finds the compiled partial for every call site', () => {
+        assert.strictEqual(result.consumerErrors, '');
+        assert.match(result.plain, /ui-button--plain/);
+        assert.match(result.plain, /data-island="@fixture\/ui\/Toggle"/);
+    });
+
+    it('escapes text, filters html and leaves raw untouched', () => {
+        assert(result.hostile.includes('title="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"'));
+        assert(!result.hostile.includes('<script>alert'));
+        assert(result.plain.includes('<!--kses--><em>rich</em>'));
+        assert(result.plain.includes('<svg></svg>'));
+    });
+
+    it('resolves each enum value to its own partial', () => {
+        assert.match(result.fancy, /ui-button--fancy/);
+        assert.match(result.bogus, /ui-button--plain/);
+    });
+
+    it('renders a slot of nested fragments in order, escaping each item', () => {
+        const html = result.list.replaceAll('\n', '');
+        assert.strictEqual(html.match(/<li class="ui-item">/g).length, 3);
+        assert(html.includes('<ul class="ui-list"><li class="ui-item">one</li><li class="ui-item">&lt;b&gt;x&lt;/b&gt;</li><li class="ui-item">three</li></ul>'));
+    });
+
+    it('picks the shape of a when group at runtime', () => {
+        assert(result.label.includes('<span aria-label="Hi &lt;there&gt;">x</span>'));
+        assert(result.plain.includes('<span>x</span>'));
+    });
+
+    it('reports a missing fragment once, in the log and as a debug warning', () => {
+        assert.strictEqual(result.missingErrors.trim().split('\n').length, 1);
+        assert.match(result.missingErrors, /fixture-ui-missing-[0-9a-f]{8}/);
+        assert.strictEqual(result.missingWarnings, 1);
+    });
+
+    it('reports props that cannot be encoded instead of throwing', () => {
+        assert.match(result.unencodableErrors, /@fixture\/ui\/Label cannot be looked up, because its props cannot be encoded as JSON/);
+    });
+});

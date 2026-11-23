@@ -1,15 +1,15 @@
 <?php
 /**
- * Wraps a closure whose result is echoed unescaped — only for build-generated markup.
+ * Wraps a closure that echoes its own markup, typically nested Component::render calls.
  *
  * @package Achttienvijftien\WpFragments
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments;
+namespace Achttienvijftien\WpFragments\ValueType;
 
-final class RawValue {
+final class SlotValue {
 
     public function __construct(public readonly \Closure $closure) {
     }

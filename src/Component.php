@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace Achttienvijftien\WpFragments;
 
+use Achttienvijftien\WpFragments\ValueType\HtmlValue;
+use Achttienvijftien\WpFragments\ValueType\RawValue;
+use Achttienvijftien\WpFragments\ValueType\SlotValue;
+
 final class Component {
 
     /**
@@ -26,6 +30,13 @@ final class Component {
     }
 
     /**
+     * Mark a closure prop as a slot whose closure echoes its own markup, typically nested Component::render calls.
+     */
+    public static function slot(\Closure $closure): SlotValue {
+        return new SlotValue($closure);
+    }
+
+    /**
      * A structural prop with a known set of values: the build compiles one fragment per value, and this resolves the current one (first value when out of range).
      *
      * @param array<int, mixed> $values Every possible value, as literals.
@@ -33,6 +44,18 @@ final class Component {
      */
     public static function enum(array $values, mixed $current): mixed {
         return in_array($current, $values, true) ? $current : $values[0];
+    }
+
+    /**
+     * A group of props that exists in two shapes, spread into the props as ...Component::when(): the build compiles a fragment for each shape, and this picks the current one.
+     *
+     * @param bool $condition The runtime condition.
+     * @param array<string, mixed> $then The props when the condition holds, as literals.
+     * @param array<string, mixed> $else The props when it does not.
+     * @return array<string, mixed>
+     */
+    public static function when(bool $condition, array $then, array $else = []): array {
+        return $condition ? $then : $else;
     }
 
     /**
@@ -61,29 +84,14 @@ final class Component {
      * @param array<string, mixed> $props Component props as literals; nested elements as ["<package>/<Component>", [props], ...children] descriptors, runtime values in closures (fn() => ...), whose results are HTML-escaped by the fragment — pass untrusted URLs through esc_url_raw() inside the closure.
      */
     public static function render(string $component, array $props = []): void {
-        // Must match the marker and name derivation in lib/extract.php.
-        $dynamic = [];
-        $mark    = function (array $values, string $prefix) use (&$mark, &$dynamic): array {
-            foreach ($values as $key => $value) {
-                $path = $prefix === '' ? (string) $key : "{$prefix}.{$key}";
-                if ($value instanceof \Closure) {
-                    $values[$key]   = "%%{$path}%%";
-                    $dynamic[$path] = $value;
-                } elseif ($value instanceof HtmlValue) {
-                    $values[$key]   = "%%html:{$path}%%";
-                    $dynamic[$path] = $value->closure;
-                } elseif ($value instanceof RawValue) {
-                    $values[$key]   = "%%raw:{$path}%%";
-                    $dynamic[$path] = $value->closure;
-                } elseif (is_array($value)) {
-                    $values[$key] = $mark($value, $path);
-                }
-            }
-            return $values;
-        };
-        $props = $mark($props, '');
+        [$props, $dynamic] = FragmentIdentity::mark($props);
 
-        $name = strtolower(str_replace(['@', '/'], ['', '-'], $component)) . '-' . substr(md5($component . json_encode($props)), 0, 8);
+        try {
+            $name = FragmentIdentity::name($component, $props);
+        } catch (\JsonException $error) {
+            self::reportOnce("Fragment for {$component} cannot be looked up, because its props cannot be encoded as JSON ({$error->getMessage()}).");
+            return;
+        }
 
         foreach (self::locations() as $location) {
             $file = "{$location}/{$name}.php";
@@ -94,8 +102,23 @@ final class Component {
             }
         }
 
+        self::reportOnce("Fragment {$name} ({$component}) has not been built yet — run the wp-fragments compile step.");
+    }
+
+    /**
+     * Report a fragment that cannot be rendered, once per message per request.
+     */
+    private static function reportOnce(string $message): void {
+        static $reported = [];
+
+        if (isset($reported[$message])) {
+            return;
+        }
+        $reported[$message] = true;
+
+        error_log($message);
         if (defined('WP_DEBUG') && WP_DEBUG) {
-            trigger_error(esc_html("Fragment {$name} ({$component}) has not been built yet — run the wp-fragments compile step."), E_USER_WARNING);
+            trigger_error(esc_html($message), E_USER_WARNING);
         }
     }
 

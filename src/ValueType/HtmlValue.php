@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments;
+namespace Achttienvijftien\WpFragments\ValueType;
 
 final class HtmlValue {
 

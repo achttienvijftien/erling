@@ -1,11 +1,65 @@
 const React = require('react');
 
-exports.Button = ({ tone = 'plain', children, ...rest }) =>
-    React.createElement('button', { className: `ui-button ui-button--${tone}`, ...rest }, children);
+const h = React.createElement;
+// Taken at load like an ESM import would, so the build has to wrap the runtime before this file is read.
+const { jsx } = require('react/jsx-runtime');
 
-exports.Label = ({ children }) => React.createElement('span', { className: 'ui-label' }, children);
+// Plain components: their markup does not depend on what is put in their props.
+
+exports.Button = ({ tone = 'plain', children, ...rest }) => h('button', { className: `ui-button ui-button--${tone}`, ...rest }, children);
+
+exports.Label = ({ children }) => h('span', { className: 'ui-label' }, children);
+
+exports.List = ({ children }) => h('ul', { className: 'ui-list' }, children);
+
+exports.Item = ({ children }) => h('li', { className: 'ui-item' }, children);
+
+exports.Tagged = (props) => h('span', { 'aria-label': props['aria-label'] }, 'x');
+
+// Islands: each holds client state, in its own body, in a child component or in a custom hook.
 
 exports.Toggle = ({ children }) => {
     const [open, setOpen] = React.useState(false);
-    return React.createElement('div', { className: open ? 'ui-toggle ui-toggle--open' : 'ui-toggle', onClick: () => setOpen(!open) }, children);
+    return h('div', { className: open ? 'ui-toggle ui-toggle--open' : 'ui-toggle', onClick: () => setOpen(!open) }, children);
 };
+
+const Inner = () => {
+    const [on] = React.useState(false);
+    return h('i', null, on ? 'on' : 'off');
+};
+
+exports.Wrapper = () => h('div', { className: 'ui-wrapper' }, h(Inner));
+
+function useFlag() {
+    return React.useState(false);
+}
+
+exports.Flagged = () => {
+    const [flag] = useFlag();
+    return h('div', { className: 'ui-flagged' }, flag ? 'yes' : 'no');
+};
+
+exports.SlotIsland = ({ children }) => {
+    const [open] = React.useState(true);
+    return h('div', null, open ? children : null);
+};
+
+// Islands without state: each only puts an event handler on a DOM element, through createElement or the automatic JSX runtime.
+
+exports.Printer = ({ children }) => h('button', { onClick: () => window.print() }, children);
+
+exports.JsxPrinter = ({ children }) => jsx('button', { onClick: () => window.print(), children });
+
+// Components the build must refuse, because their markup depends on a runtime value or cannot live in a PHP file.
+
+exports.Shout = ({ title }) => h('span', null, title.toUpperCase());
+
+exports.Trimmed = ({ title }) => h('span', null, title.trim());
+
+exports.Heading = ({ title }) => h('div', null, title && h('h2', null, title));
+
+exports.Linked = ({ href }) => (href.startsWith('http') ? h('a', { href }, 'go') : h('span', { title: href }, 'go'));
+
+exports.Wrapped = ({ children }) => h('ul', null, React.Children.map(children, (child) => h('li', null, child)));
+
+exports.Php = () => h('div', { dangerouslySetInnerHTML: { __html: '<?php echo 1; ?>' } });

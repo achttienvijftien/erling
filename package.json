@@ -4,6 +4,9 @@
     "description": "Build-compiled design-system component fragments for WordPress, with interactive islands.",
     "type": "module",
     "license": "UNLICENSED",
+    "engines": {
+        "node": ">=20.6"
+    },
     "bin": {
         "wp-fragments": "bin/cli.mjs"
     },
@@ -11,7 +14,7 @@
         "./islands": "./islands/mount.js"
     },
     "scripts": {
-        "test": "node test/run.mjs"
+        "test": "node --test test/compile.test.mjs test/extract.test.mjs"
     },
     "peerDependencies": {
         "react": ">=18",

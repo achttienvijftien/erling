@@ -21,3 +21,25 @@ Component::render('@fixture/ui/Button', [
 Component::render('@fixture/ui/Toggle', [
     'children' => 'Open me',
 ]);
+
+Component::render('@fixture/ui/Wrapper');
+
+Component::render('@fixture/ui/Flagged');
+
+Component::render('@fixture/ui/Printer', ['children' => 'Print']);
+
+Component::render('@fixture/ui/JsxPrinter', ['children' => 'Print']);
+
+$items = $attributes['items'] ?? [];
+
+Component::render('@fixture/ui/List', [
+    'children' => Component::slot(function () use ($items) {
+        foreach ($items as $item) {
+            Component::render('@fixture/ui/Item', ['children' => fn() => $item]);
+        }
+    }),
+]);
+
+Component::render('@fixture/ui/Tagged', [
+    ...Component::when(!empty($attributes['label']), ['aria-label' => fn() => $attributes['label']]),
+]);
