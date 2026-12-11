@@ -1,13 +1,13 @@
 <?php
 /**
- * Collects the fragments of every Component::render call site under a root.
+ * Collects the parts of every Component::render call site under a root.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\Extract;
+namespace AchttienVijftien\Erling\Extract;
 
 use PhpParser\ConstExprEvaluationException;
 use PhpParser\Error as ParseError;
@@ -15,13 +15,13 @@ use PhpParser\Error as ParseError;
 final class Extractor {
 
     /**
-     * The fragments under the root, and the errors found on the way as "file:line: message" lines.
+     * The parts under the root, and the errors found on the way as "file:line: message" lines.
      *
      * @param string[] $excluded Directories under the root to leave unscanned.
      * @return array{0: array<int, array<string, mixed>>, 1: string[]}
      */
     public static function extract(string $root, array $excluded = []): array {
-        $fragments = [];
+        $parts = [];
         $errors    = [];
 
         foreach (SourceFiles::under($root, $excluded) as $path) {
@@ -36,9 +36,9 @@ final class Extractor {
 
             foreach ($calls as $call) {
                 try {
-                    // A fragment that several call sites share is listed once, under its name.
-                    foreach (Fragments::of($call) as $fragment) {
-                        $fragments[$fragment['name']] = $fragment + ['file' => $file, 'line' => $call->getStartLine()];
+                    // A part that several call sites share is listed once, under its name.
+                    foreach (Parts::of($call) as $part) {
+                        $parts[$part['name']] = $part + ['file' => $file, 'line' => $call->getStartLine()];
                     }
                 } catch (ConstExprEvaluationException $error) {
                     $line = ($error instanceof Rejected ? $error->sourceLine : null) ?? $call->getStartLine();
@@ -49,6 +49,6 @@ final class Extractor {
             }
         }
 
-        return [array_values($fragments), $errors];
+        return [array_values($parts), $errors];
     }
 }

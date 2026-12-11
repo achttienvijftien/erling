@@ -1,5 +1,5 @@
 <?php
-use Achttienvijftien\WpFragments\Component;
+use AchttienVijftien\Erling\Component;
 
 // Component::render('@fixture/ui/Label', ['children' => $nope]);
 /* Component::render('@fixture/ui/Label', ['children' => $nope]); */

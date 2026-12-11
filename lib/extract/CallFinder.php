@@ -2,12 +2,12 @@
 /**
  * Finds Component::render calls in PHP source.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\Extract;
+namespace AchttienVijftien\Erling\Extract;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;

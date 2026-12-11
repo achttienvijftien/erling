@@ -1,22 +1,22 @@
 <?php
 /**
- * The marking and naming rules by which the build and the runtime agree on the compiled fragment a call site maps to.
+ * The marking and naming rules by which the build and the runtime agree on the compiled part a call site maps to.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments;
+namespace AchttienVijftien\Erling;
 
-use Achttienvijftien\WpFragments\ValueType\HtmlValue;
-use Achttienvijftien\WpFragments\ValueType\RawValue;
-use Achttienvijftien\WpFragments\ValueType\SlotValue;
+use AchttienVijftien\Erling\ValueType\HtmlValue;
+use AchttienVijftien\Erling\ValueType\RawValue;
+use AchttienVijftien\Erling\ValueType\SlotValue;
 
 /**
  * @internal Used by Component::render() at runtime and by the extractor at build time.
  */
-final class FragmentIdentity {
+final class PartIdentity {
 
     // The marker prefix of each value type; a bare closure has none.
     private const MARKER_TYPES = [
@@ -28,7 +28,7 @@ final class FragmentIdentity {
     /**
      * Replace closures and value wrappers with path markers, returning the marked props and the path => closure map.
      *
-     * @param array<string|int, mixed> $props Props, or a nested part of them.
+     * @param array<string|int, mixed> $props Props, or an array nested within them.
      * @return array{0: array<string|int, mixed>, 1: array<string, \Closure>}
      */
     public static function mark(array $props, string $prefix = ''): array {
@@ -53,7 +53,7 @@ final class FragmentIdentity {
     }
 
     /**
-     * The compiled fragment name for a component and its marked props.
+     * The compiled part name for a component and its marked props.
      *
      * @param array<string|int, mixed> $markedProps Props as returned by mark().
      */

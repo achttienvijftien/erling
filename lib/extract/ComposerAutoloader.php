@@ -2,12 +2,12 @@
 /**
  * Finds the consumer's Composer autoloader, which provides the PHP parser the extractor is built on.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\Extract;
+namespace AchttienVijftien\Erling\Extract;
 
 final class ComposerAutoloader {
 

@@ -2,19 +2,19 @@
 /**
  * Prints, as JSON, every Component::render call site in a consumer's PHP files, marked and named by the package's own runtime classes.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-use Achttienvijftien\WpFragments\Extract\ComposerAutoloader;
-use Achttienvijftien\WpFragments\Extract\Extractor;
+use AchttienVijftien\Erling\Extract\ComposerAutoloader;
+use AchttienVijftien\Erling\Extract\Extractor;
 use PhpParser\ParserFactory;
 
 // The same two namespaces as composer.json: build-only classes in lib/extract/, runtime classes in src/.
 const NAMESPACES = [
-    'Achttienvijftien\\WpFragments\\Extract\\' => __DIR__ . '/extract/',
-    'Achttienvijftien\\WpFragments\\'          => __DIR__ . '/../src/',
+    'AchttienVijftien\\Erling\\Extract\\' => __DIR__ . '/extract/',
+    'AchttienVijftien\\Erling\\'          => __DIR__ . '/../src/',
 ];
 
 // Warnings go to stderr so stdout stays pure JSON.
@@ -45,11 +45,11 @@ spl_autoload_register(static function (string $class): void {
 }, true, true);
 
 // Any further arguments are directories under the root to leave unscanned.
-[$fragments, $errors] = Extractor::extract($root, array_slice($argv, 2));
+[$parts, $errors] = Extractor::extract($root, array_slice($argv, 2));
 
 if ($errors) {
     fwrite(STDERR, implode("\n", $errors) . "\n");
     exit(1);
 }
 
-echo json_encode($fragments, JSON_THROW_ON_ERROR);
+echo json_encode($parts, JSON_THROW_ON_ERROR);

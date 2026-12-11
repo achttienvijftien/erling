@@ -1,14 +1,14 @@
 {
-    "name": "@achttienvijftien/wp-fragments",
+    "name": "@achttienvijftien/erling",
     "version": "0.1.0",
-    "description": "Build-compiled design-system component fragments for WordPress, with interactive islands.",
+    "description": "Build-compiled design-system component parts for WordPress, with interactive islands.",
     "type": "module",
     "license": "UNLICENSED",
     "engines": {
         "node": ">=20.6"
     },
     "bin": {
-        "wp-fragments": "bin/cli.mjs"
+        "erling": "bin/cli.mjs"
     },
     "exports": {
         "./islands": "./islands/mount.js"

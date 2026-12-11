@@ -2,12 +2,12 @@
 /**
  * Fixture call sites covering every value type, enums, descriptors, and an island.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-use Achttienvijftien\WpFragments\Component;
+use AchttienVijftien\Erling\Component;
 
 Component::render('@fixture/ui/Button', [
     'tone'     => Component::enum(['plain', 'fancy'], $attributes['tone'] ?? 'plain'),

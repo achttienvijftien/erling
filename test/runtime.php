@@ -2,12 +2,12 @@
 /**
  * Runtime round trip: renders the fixture consumer against freshly compiled parts and prints the results as JSON.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-use Achttienvijftien\WpFragments\Component;
+use AchttienVijftien\Erling\Component;
 
 $tmp    = $argv[1];
 $errors = "{$tmp}/error.log";
@@ -45,7 +45,7 @@ function wp_kses_post(string $html): string {
     return "<!--kses-->{$html}";
 }
 
-foreach (['ValueType/HtmlValue', 'ValueType/RawValue', 'ValueType/SlotValue', 'FragmentIdentity', 'Component'] as $class) {
+foreach (['ValueType/HtmlValue', 'ValueType/RawValue', 'ValueType/SlotValue', 'PartIdentity', 'Component'] as $class) {
     require __DIR__ . "/../src/{$class}.php";
 }
 
@@ -66,7 +66,7 @@ $result  = [
 ];
 $result['consumerErrors'] = file_get_contents($errors);
 
-// With WP_DEBUG on, a missing fragment also raises a warning, which is counted here.
+// With WP_DEBUG on, a missing part also raises a warning, which is counted here.
 define('WP_DEBUG', true);
 $warnings = 0;
 set_error_handler(function () use (&$warnings): bool {
@@ -82,7 +82,7 @@ ob_end_clean();
 $result['missingErrors']   = file_get_contents($errors);
 $result['missingWarnings'] = $warnings;
 
-// A prop with invalid UTF-8 has no fragment name, which is reported like a missing fragment.
+// A prop with invalid UTF-8 has no part name, which is reported like a missing part.
 file_put_contents($errors, '');
 Component::render('@fixture/ui/Label', ['children' => "\xB1"]);
 $result['unencodableErrors'] = file_get_contents($errors);

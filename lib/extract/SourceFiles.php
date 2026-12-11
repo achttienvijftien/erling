@@ -2,12 +2,12 @@
 /**
  * Lists the PHP files of a consumer that may contain call sites.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\Extract;
+namespace AchttienVijftien\Erling\Extract;
 
 use FilesystemIterator;
 use RecursiveCallbackFilterIterator;

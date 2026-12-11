@@ -1,4 +1,4 @@
 <?php
-use Achttienvijftien\WpFragments\Component as C;
+use AchttienVijftien\Erling\Component as C;
 
 C::render('@fixture/ui/Label', ['children' => fn() => $x]);

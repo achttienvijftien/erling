@@ -13,7 +13,7 @@ const cli = join(pkgDir, 'bin/cli.mjs');
 const temporaryRoots = [];
 after(() => temporaryRoots.forEach((root) => rmSync(root, { recursive: true, force: true })));
 const temporaryRoot = (files) => {
-    const root = mkdtempSync(join(tmpdir(), 'wp-fragments-'));
+    const root = mkdtempSync(join(tmpdir(), 'erling-'));
     temporaryRoots.push(root);
     for (const [path, content] of Object.entries(files)) {
         mkdirSync(join(root, path, '..'), { recursive: true });
@@ -21,7 +21,7 @@ const temporaryRoot = (files) => {
     }
     return root;
 };
-const template = (call) => `<?php\nuse Achttienvijftien\\WpFragments\\Component;\n\n${call}\n`;
+const template = (call) => `<?php\nuse AchttienVijftien\\Erling\\Component;\n\n${call}\n`;
 
 // The Composer autoloader that provides the parser, found from the package upwards as the extractor does.
 const parserAutoloader = () => {
@@ -35,7 +35,7 @@ const parserAutoloader = () => {
 
 const extract = (name) => {
     const run = spawnSync('php', [join(pkgDir, 'lib/extract.php'), join(pkgDir, 'test/fixture/cases', name)], { encoding: 'utf8' });
-    return { ...run, fragments: run.status === 0 ? JSON.parse(run.stdout) : null };
+    return { ...run, parts: run.status === 0 ? JSON.parse(run.stdout) : null };
 };
 
 describe('extract rejects', () => {
@@ -71,15 +71,15 @@ describe('extract rejects', () => {
 });
 
 describe('extract accepts', () => {
-    // Case directory → number of fragments it must yield.
+    // Case directory → number of parts it must yield.
     const cases = { 'trailing-comma': 1, 'uppercase-method': 1, 'aliased-import': 1, 'fully-qualified': 1, 'comment-apostrophe': 1, 'commented-out': 0, 'other-class': 0, 'nested-enum': 3, 'hyphenated-key': 1, slot: 1, 'when-as-value': 2 };
 
     for (const [name, count] of Object.entries(cases)) {
         it(name, () => {
             const run = extract(`accept-${name}`);
             assert.strictEqual(run.status, 0, run.stderr);
-            assert.strictEqual(run.fragments.length, count);
-            run.fragments.forEach((f) => assert.strictEqual(typeof f.line, 'number'));
+            assert.strictEqual(run.parts.length, count);
+            run.parts.forEach((f) => assert.strictEqual(typeof f.line, 'number'));
         });
     }
 
@@ -98,11 +98,11 @@ describe('extract accepts', () => {
 
         const outside = spawnSync('node', [cli, 'extract', '--root', root, '--exclude', '../accept-slot'], { encoding: 'utf8' });
         assert.strictEqual(outside.status, 1);
-        assert.match(outside.stderr, /^wp-fragments: --exclude \.\.\/accept-slot is not a directory under the root/);
+        assert.match(outside.stderr, /^erling: --exclude \.\.\/accept-slot is not a directory under the root/);
     });
 
     it('reads more than a megabyte of call sites', () => {
-        // Four enums of eight long values give 4096 fragments of some 400 bytes each.
+        // Four enums of eight long values give 4096 parts of some 400 bytes each.
         const values = Array.from({ length: 8 }, (_, i) => `'${String(i).repeat(40)}'`).join(', ');
         const props = ['a', 'b', 'c', 'd'].map((key) => `'${key}' => Component::enum([${values}], $${key})`).join(', ');
         const root = temporaryRoot({ 'template.php': template(`Component::render('@fixture/ui/Label', [${props}]);`) });
@@ -118,7 +118,7 @@ describe('extract accepts', () => {
         const otherCopy = `<?php
 require '${parserAutoloader()}';
 spl_autoload_register(static function (string $class): void {
-    if (str_starts_with($class, 'Achttienvijftien\\\\WpFragments\\\\')) {
+    if (str_starts_with($class, 'AchttienVijftien\\\\Erling\\\\')) {
         fwrite(STDERR, "{$class} was loaded from the other copy\\n");
         exit(3);
     }
@@ -134,26 +134,26 @@ spl_autoload_register(static function (string $class): void {
         assert.strictEqual(JSON.parse(run.stdout).length, 1);
     });
 
-    it('compiles a when group as one fragment per shape, keeping the key order', () => {
-        const shapes = extract('accept-when').fragments.map((f) => Object.keys(f.props));
+    it('compiles a when group as one part per shape, keeping the key order', () => {
+        const shapes = extract('accept-when').parts.map((f) => Object.keys(f.props));
         assert.deepStrictEqual(shapes, [['id', 'aria-label', 'title'], ['id', 'title']]);
     });
 
     it('expands an enum only inside its own when branch', () => {
-        const tones = extract('accept-when-else-enum').fragments.map((f) => f.props.tone);
+        const tones = extract('accept-when-else-enum').parts.map((f) => f.props.tone);
         assert.deepStrictEqual(tones, ['plain', 'fancy', 'quiet']);
     });
 
     it('marks a slot', () => {
-        assert.strictEqual(extract('accept-slot').fragments[0].props.children, '%%slot:children%%');
+        assert.strictEqual(extract('accept-slot').parts[0].props.children, '%%slot:children%%');
     });
 
     it('keeps hyphenated prop keys in markers', () => {
-        assert.strictEqual(extract('accept-hyphenated-key').fragments[0].props['aria-label'], '%%aria-label%%');
+        assert.strictEqual(extract('accept-hyphenated-key').parts[0].props['aria-label'], '%%aria-label%%');
     });
 
-    it('expands a nested enum into one fragment per value', () => {
-        const tones = extract('accept-nested-enum').fragments.map((f) => f.props.children[0][1].tone);
+    it('expands a nested enum into one part per value', () => {
+        const tones = extract('accept-nested-enum').parts.map((f) => f.props.children[0][1].tone);
         assert.deepStrictEqual(tones, ['a', 'b', 'c']);
     });
 });

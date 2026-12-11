@@ -1,4 +1,4 @@
 <?php
-use Achttienvijftien\WpFragments\Component;
+use AchttienVijftien\Erling\Component;
 
 Component::render('@fixture/ui/Trimmed', ['title' => fn() => $title]);

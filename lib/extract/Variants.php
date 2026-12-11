@@ -2,12 +2,12 @@
 /**
  * Expands props holding enum and when placeholders into every plain variant the compiler has to build.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\Extract;
+namespace AchttienVijftien\Erling\Extract;
 
 final class Variants {
 

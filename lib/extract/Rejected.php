@@ -2,12 +2,12 @@
 /**
  * A call-site argument the build cannot use.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\Extract;
+namespace AchttienVijftien\Erling\Extract;
 
 use PhpParser\ConstExprEvaluationException;
 

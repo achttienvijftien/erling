@@ -2,12 +2,12 @@
 /**
  * Wraps a closure that echoes its own markup, typically nested Component::render calls.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\ValueType;
+namespace AchttienVijftien\Erling\ValueType;
 
 final class SlotValue {
 

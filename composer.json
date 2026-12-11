@@ -1,6 +1,6 @@
 {
-    "name": "achttienvijftien/wp-fragments",
-    "description": "Build-compiled design-system component fragments for WordPress, with interactive islands.",
+    "name": "achttienvijftien/erling",
+    "description": "Build-compiled design-system component parts for WordPress, with interactive islands.",
     "type": "library",
     "license": "proprietary",
     "authors": [
@@ -16,8 +16,8 @@
     },
     "autoload": {
         "psr-4": {
-            "Achttienvijftien\\WpFragments\\": "src/",
-            "Achttienvijftien\\WpFragments\\Extract\\": "lib/extract/"
+            "AchttienVijftien\\Erling\\": "src/",
+            "AchttienVijftien\\Erling\\Extract\\": "lib/extract/"
         }
     }
 }

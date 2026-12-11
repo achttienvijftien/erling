@@ -1,4 +1,4 @@
 <?php
-use Achttienvijftien\WpFragments\Component;
+use AchttienVijftien\Erling\Component;
 
-\Achttienvijftien\WpFragments\Component::render ('@fixture/ui/Label', ['children' => fn() => $x]);
+\AchttienVijftien\Erling\Component::render ('@fixture/ui/Label', ['children' => fn() => $x]);

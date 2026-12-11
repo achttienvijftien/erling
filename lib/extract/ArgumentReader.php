@@ -2,16 +2,16 @@
 /**
  * Reads the arguments of a Component::render call: literals as themselves, runtime values as holes, anything else as an error.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\Extract;
+namespace AchttienVijftien\Erling\Extract;
 
-use Achttienvijftien\WpFragments\ValueType\HtmlValue;
-use Achttienvijftien\WpFragments\ValueType\RawValue;
-use Achttienvijftien\WpFragments\ValueType\SlotValue;
+use AchttienVijftien\Erling\ValueType\HtmlValue;
+use AchttienVijftien\Erling\ValueType\RawValue;
+use AchttienVijftien\Erling\ValueType\SlotValue;
 use PhpParser\ConstExprEvaluator;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Scalar\String_;

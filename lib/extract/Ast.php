@@ -2,14 +2,14 @@
 /**
  * Questions the extractor asks about parsed PHP code.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\Extract;
+namespace AchttienVijftien\Erling\Extract;
 
-use Achttienvijftien\WpFragments\Component;
+use AchttienVijftien\Erling\Component;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 

@@ -2,12 +2,12 @@
 /**
  * Wraps a closure whose result is echoed unescaped — only for build-generated markup.
  *
- * @package Achttienvijftien\WpFragments
+ * @package AchttienVijftien\Erling
  */
 
 declare(strict_types=1);
 
-namespace Achttienvijftien\WpFragments\ValueType;
+namespace AchttienVijftien\Erling\ValueType;
 
 final class RawValue {
 
