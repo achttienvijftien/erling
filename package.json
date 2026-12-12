@@ -3,7 +3,7 @@
     "version": "0.1.0",
     "description": "Build-compiled design-system component parts for WordPress, with interactive islands.",
     "type": "module",
-    "license": "UNLICENSED",
+    "license": "EUPL-1.2",
     "engines": {
         "node": ">=20.6"
     },

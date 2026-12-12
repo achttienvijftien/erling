@@ -2,7 +2,7 @@
     "name": "achttienvijftien/erling",
     "description": "Build-compiled design-system component parts for WordPress, with interactive islands.",
     "type": "library",
-    "license": "proprietary",
+    "license": "EUPL-1.2",
     "authors": [
         {
             "name": "1815",
