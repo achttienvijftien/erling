@@ -96,6 +96,7 @@ final class Component {
         foreach (self::locations() as $location) {
             $file = "{$location}/{$name}.php";
             if (is_readable($file)) {
+                self::enqueueStyle($location, substr($component, 0, (int) strrpos($component, '/')));
                 // The compiled part reads $dynamic for its closure props.
                 include $file;
                 return;
@@ -103,6 +104,42 @@ final class Component {
         }
 
         self::reportOnce("Part {$name} ({$component}) has not been built yet — run the erling compile step.");
+    }
+
+    /**
+     * Enqueue the stylesheet the build wrote for a package, and tell whether the location holds one.
+     */
+    private static function enqueueStyle(string $location, string $package): bool {
+        // The build names the stylesheet after the package, see fileNameOf() in lib/compile/descriptors.mjs.
+        $name   = str_replace(['@', '/'], ['', '-'], $package);
+        $handle = "erling-{$name}";
+        $file   = "{$location}/{$name}.css";
+
+        if (!is_readable($file)) {
+            return false;
+        }
+
+        if (!wp_style_is($handle)) {
+            // A content hash as the version makes browsers refetch the stylesheet only when it changes.
+            wp_enqueue_style($handle, self::urlOf($file), [], substr((string) md5_file($file), 0, 8));
+        }
+
+        return true;
+    }
+
+    /**
+     * The URL of a file in a theme or plugin directory.
+     */
+    private static function urlOf(string $file): string {
+        $themes = [get_stylesheet_directory() => get_stylesheet_directory_uri(), get_template_directory() => get_template_directory_uri()];
+        foreach ($themes as $directory => $uri) {
+            if (str_starts_with($file, "{$directory}/")) {
+                return $uri . substr($file, strlen($directory));
+            }
+        }
+
+        // ponytail: every other location is taken to be a plugin, map more kinds of directory when one comes up.
+        return plugins_url(basename($file), $file);
     }
 
     /**

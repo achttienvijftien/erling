@@ -31,7 +31,24 @@ function get_theme_file_uri(string $path): string {
     return $path;
 }
 
-function wp_enqueue_style(mixed ...$args): void {
+function get_stylesheet_directory_uri(): string {
+    return 'https://theme.test';
+}
+
+function get_template_directory_uri(): string {
+    return get_stylesheet_directory_uri();
+}
+
+$styles = [];
+
+function wp_style_is(string $handle): bool {
+    global $styles;
+    return in_array($handle, array_column($styles, 0), true);
+}
+
+function wp_enqueue_style(string $handle, string $src, array $deps, string $version): void {
+    global $styles;
+    $styles[] = [$handle, $src, $version];
 }
 
 function wp_enqueue_script(mixed ...$args): void {
@@ -65,6 +82,7 @@ $result  = [
     'label'   => render_consumer(['label' => 'Hi <there>']),
 ];
 $result['consumerErrors'] = file_get_contents($errors);
+$result['styles']         = $styles;
 
 // With WP_DEBUG on, a missing part also raises a warning, which is counted here.
 define('WP_DEBUG', true);

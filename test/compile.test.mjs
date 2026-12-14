@@ -191,6 +191,13 @@ describe('runtime round trip', () => {
         assert.match(result.plain, /data-island="@fixture\/ui\/Toggle"/);
     });
 
+    it('enqueues the package stylesheet once, from the location that holds the part', () => {
+        assert.strictEqual(result.styles.length, 1);
+        const [handle, url, version] = result.styles[0];
+        assert.deepStrictEqual([handle, url], ['erling-fixture-ui', 'https://theme.test/parts/fixture-ui.css']);
+        assert.match(version, /^[0-9a-f]{8}$/);
+    });
+
     it('escapes text, filters html and leaves raw untouched', () => {
         assert(result.hostile.includes('title="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"'));
         assert(!result.hostile.includes('<script>alert'));
