@@ -101,6 +101,15 @@ describe('extract accepts', () => {
         assert.match(outside.stderr, /^erling: --exclude \.\.\/accept-slot is not a directory under the root/);
     });
 
+    it('reads the @php directives of a Blade template, at their own lines', () => {
+        const run = extract('accept-blade');
+        assert.strictEqual(run.status, 0, run.stderr);
+        assert.deepStrictEqual(run.parts.map((f) => [f.file, f.line, f.props.children]), [
+            ['template.blade.php', 16, 'block'],
+            ['template.blade.php', 19, 'statement'],
+        ]);
+    });
+
     it('reads more than a megabyte of call sites', () => {
         // Four enums of eight long values give 4096 parts of some 400 bytes each.
         const values = Array.from({ length: 8 }, (_, i) => `'${String(i).repeat(40)}'`).join(', ');

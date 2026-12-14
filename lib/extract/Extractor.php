@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace AchttienVijftien\Erling\Extract;
 
+use AchttienVijftien\Erling\Extract\Templating\Blade;
 use PhpParser\ConstExprEvaluationException;
 use PhpParser\Error as ParseError;
 
@@ -28,7 +29,9 @@ final class Extractor {
             $file = substr($path, strlen($root) + 1);
 
             try {
-                $calls = CallFinder::renderCalls(file_get_contents($path));
+                $code = file_get_contents($path);
+                // A Blade template keeps its PHP in directives, which the parser only reads once they are PHP tags.
+                $calls = CallFinder::renderCalls(str_ends_with($file, '.blade.php') ? Blade::toPhp($code) : $code);
             } catch (ParseError $error) {
                 $errors[] = "{$file}:{$error->getStartLine()}: could not parse the file ({$error->getRawMessage()})";
                 continue;
