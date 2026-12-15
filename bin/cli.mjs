@@ -2,13 +2,12 @@
 /**
  * erling CLI: compile | icons | extract.
  */
-import { register } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 // Component bundles may import their stylesheet, which Node cannot load; the css is collected separately.
-register('data:text/javascript,' + encodeURIComponent('export async function load(url, context, next) { return url.endsWith(".css") ? { format: "module", shortCircuit: true, source: "" } : next(url, context); }'));
+import '../lib/compile/css-imports.mjs';
 
 const USAGE = 'Usage: erling <compile|icons|extract> [--root <dir>] [--exclude <dir>]... [--parts <dir>] [--modules <dir>] [--entry <file>] [--handle <name>] [--source <module.js>] [--out <file.php>]';
 const [command, ...rest] = process.argv.slice(2);

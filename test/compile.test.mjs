@@ -176,6 +176,52 @@ describe('build-time checks', () => {
         assert(!files.some((file) => file.endsWith('.css')));
         assert(!readFileSync(join(base, 'parts', files[0]), 'utf8').includes('wp_enqueue_style'));
     });
+
+    // Compile a consumer made up on the spot, from the files of its packages and the calls its template makes.
+    const compileConsumer = (name, packages, calls) => {
+        const base = join(tmp, name);
+        for (const [pkg, files] of Object.entries(packages)) {
+            mkdirSync(join(base, 'node_modules', pkg), { recursive: true });
+            for (const [file, content] of Object.entries({ 'package.json': JSON.stringify({ name: pkg, main: 'index.js' }), ...files })) {
+                writeFileSync(join(base, 'node_modules', pkg, file), content);
+            }
+        }
+        mkdirSync(join(base, 'root'), { recursive: true });
+        writeFileSync(join(base, 'root/template.php'), `<?php\nuse AchttienVijftien\\Erling\\Component;\n\n${calls.join('\n')}\n`);
+        const result = spawnSync('node', [cli, 'compile', '--root', join(base, 'root'), '--parts', join(base, 'parts'), '--modules', base], { encoding: 'utf8', env: { ...process.env, NODE_PATH: join(pkgDir, 'node_modules') } });
+        // A stylesheet is returned without its "generated" header line, a part by the start of its file name.
+        const partsDir = join(base, 'parts');
+        const part = (prefix) => readFileSync(join(partsDir, readdirSync(partsDir).find((file) => file.startsWith(prefix))), 'utf8');
+        return { result, part, css: (file) => readFileSync(join(partsDir, file), 'utf8').split('\n').slice(1).join('\n') };
+    };
+    const element = "() => require('react').createElement('i')";
+
+    it("takes a package's styles from what its scripts add to the document, loading every package on its own", () => {
+        // Bundlers that inline css into JavaScript add it to the page like this when the script loads.
+        const adds = (css) => `if (typeof document !== 'undefined') { const style = document.createElement('style'); style.nonce = window.NONCE; document.head.appendChild(style); style.appendChild(document.createTextNode('${css}')); }\n`;
+        const { result, css } = compileConsumer('injects', {
+            '@injects/link': { 'index.js': `${adds('.link{}.base-link{}')}exports.Link = ${element};\n`, 'index.css': '.link{}\n' },
+            '@injects/card': {
+                'package.json': JSON.stringify({ name: '@injects/card', main: 'index.js', dependencies: { '@injects/link': '*' } }),
+                'index.js': `require('@injects/link');\n${adds('.card{}')}exports.Card = ${element};\n`,
+                'index.css': '.card{}\n',
+            },
+        }, ["Component::render('@injects/card/Card', []);", "Component::render('@injects/link/Link', []);"]);
+        assert.strictEqual(result.status, 0, result.stderr);
+
+        // The rule that only the script holds is there, the dependency comes first, and no css file is added on top.
+        assert.strictEqual(css('injects-card.css'), '.link{}.base-link{}\n.card{}\n');
+        assert.strictEqual(css('injects-link.css'), '.link{}.base-link{}\n');
+    });
+
+    it('uses the css files of a package that cannot be loaded with a document', () => {
+        const { result, css } = compileConsumer('breaks', {
+            '@breaks/ui': { 'index.js': `if (typeof document !== 'undefined') { document.nope(); }\nexports.Box = ${element};\n`, 'index.css': '.box{}\n' },
+        }, ["Component::render('@breaks/ui/Box', []);"]);
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.match(result.stderr, /@breaks\/ui could not be loaded .*document\.nope is not a function.*css files/);
+        assert.strictEqual(css('breaks-ui.css').trim(), '.box{}');
+    });
 });
 
 describe('runtime round trip', () => {
