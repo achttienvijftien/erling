@@ -1,6 +1,6 @@
 <?php
 /**
- * Reads the arguments of a Component::render call: literals as themselves, runtime values as holes, anything else as an error.
+ * Reads the arguments of a Component::render or Component::style call: literals as themselves, runtime values as holes, anything else as an error.
  *
  * @package AchttienVijftien\Erling
  */
@@ -47,6 +47,18 @@ final class ArgumentReader {
         }
 
         return [$component->value, $props];
+    }
+
+    /**
+     * The package name of one style call.
+     */
+    public static function readPackage(Expr\StaticCall $call): string {
+        $package = Ast::hasPlainArgs($call, 1) ? $call->args[0]->value : null;
+        if (!$package instanceof String_ || $package->value === '') {
+            throw new Rejected('Component::style() takes the package as one string literal such as \'@scope/package\'');
+        }
+
+        return $package->value;
     }
 
     /**

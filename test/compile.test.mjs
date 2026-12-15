@@ -222,6 +222,32 @@ describe('build-time checks', () => {
         assert.match(result.stderr, /@breaks\/ui could not be loaded .*document\.nope is not a function.*css files/);
         assert.strictEqual(css('breaks-ui.css').trim(), '.box{}');
     });
+
+    it('has a part that uses an icon ask for the icons stylesheet at runtime, so it loads from wherever the part lives', () => {
+        const { result, part, css } = compileConsumer('iconic', {
+            '@iconic/ui': { 'index.js': "exports.Box = ({ children }) => require('react').createElement('div', null, children);\n", 'index.css': '.box{}\n' },
+            '@iconic/icons': { 'index.js': "exports.StarIcon = () => require('react').createElement('svg');\n", 'index.css': '.icon{}\n' },
+        }, ["Component::render('@iconic/ui/Box', ['children' => 'StarIcon']);"]);
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(css('iconic-icons.css').trim(), '.icon{}');
+
+        const php = part('iconic-ui-box-');
+        assert(php.includes("\\AchttienVijftien\\Erling\\Component::style('@iconic/icons');"), php);
+        assert(!php.includes('get_theme_file_uri'), php);
+    });
+
+    it('writes the stylesheet a Component::style call asks for, also for a package without a script', () => {
+        const { result, css } = compileConsumer('styled', { '@styled/group': { 'index.css': '.group{}\n' } }, ["Component::style('@styled/group');"]);
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(result.stderr, '');
+        assert.strictEqual(css('styled-group.css').trim(), '.group{}');
+    });
+
+    it('rejects a Component::style call for a package without css', () => {
+        const { result } = compileConsumer('unstyled', { '@unstyled/group': {} }, ["Component::style('@unstyled/group');"]);
+        assert.notStrictEqual(result.status, 0);
+        assert.match(result.stderr, /template\.php:4: @unstyled\/group has no css/);
+    });
 });
 
 describe('runtime round trip', () => {
@@ -242,6 +268,12 @@ describe('runtime round trip', () => {
         const [handle, url, version] = result.styles[0];
         assert.deepStrictEqual([handle, url], ['erling-fixture-ui', 'https://theme.test/parts/fixture-ui.css']);
         assert.match(version, /^[0-9a-f]{8}$/);
+    });
+
+    it('enqueues a stylesheet asked for by itself once, and reports one that was not built', () => {
+        assert.deepStrictEqual(result.ownStyles.map(([handle, url]) => [handle, url]), [['erling-styled-group', 'https://theme.test/parts/styled-group.css']]);
+        assert.strictEqual(result.ownStyleErrors.trim().split('\n').length, 1);
+        assert.match(result.ownStyleErrors, /Stylesheet for @styled\/missing has not been built yet/);
     });
 
     it('escapes text, filters html and leaves raw untouched', () => {

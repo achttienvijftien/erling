@@ -1,6 +1,6 @@
 <?php
 /**
- * Finds Component::render calls in PHP source.
+ * Finds Component::render and Component::style calls in PHP source.
  *
  * @package AchttienVijftien\Erling
  */
@@ -20,13 +20,13 @@ use PhpParser\ParserFactory;
 final class CallFinder {
 
     /**
-     * Every Component::render call in the source, in source order, with class names resolved through the file's imports.
+     * Every Component::render and Component::style call in the source, in source order, with class names resolved through the file's imports.
      *
      * @return Expr\StaticCall[]
      */
-    public static function renderCalls(string $code): array {
-        // Parsing is the slow part, so source that never mentions the method name is skipped.
-        if (stripos($code, 'render') === false) {
+    public static function calls(string $code): array {
+        // Parsing is the slow part, so source that never mentions either method name is skipped.
+        if (stripos($code, 'render') === false && stripos($code, 'style') === false) {
             return [];
         }
 
@@ -34,6 +34,6 @@ final class CallFinder {
         // Every node learns its parent, which is how Ast tells where an expression sits.
         $resolved   = (new NodeTraverser(new NameResolver(), new ParentConnectingVisitor()))->traverse($statements);
 
-        return (new NodeFinder())->find($resolved, fn(Node $node) => Ast::isComponentCall($node, 'render'));
+        return (new NodeFinder())->find($resolved, fn(Node $node) => Ast::isComponentCall($node, 'render') || Ast::isComponentCall($node, 'style'));
     }
 }

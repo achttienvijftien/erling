@@ -107,6 +107,19 @@ final class Component {
     }
 
     /**
+     * Enqueue the stylesheet of a package whose markup is written by hand, such as a package that ships css only.
+     */
+    public static function style(string $package): void {
+        foreach (self::locations() as $location) {
+            if (self::enqueueStyle($location, $package)) {
+                return;
+            }
+        }
+
+        self::reportOnce("Stylesheet for {$package} has not been built yet — run the erling compile step.");
+    }
+
+    /**
      * Enqueue the stylesheet the build wrote for a package, and tell whether the location holds one.
      */
     private static function enqueueStyle(string $location, string $package): bool {

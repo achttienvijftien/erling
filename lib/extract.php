@@ -1,6 +1,6 @@
 <?php
 /**
- * Prints, as JSON, every Component::render call site in a consumer's PHP files, marked and named by the package's own runtime classes.
+ * Prints, as JSON, every Component::render and Component::style call site in a consumer's PHP files, marked and named by the package's own runtime classes.
  *
  * @package AchttienVijftien\Erling
  */

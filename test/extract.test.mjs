@@ -57,6 +57,7 @@ describe('extract rejects', () => {
         'enum-in-ternary': 'must stand on its own',
         'closure-in-concat': 'must stand on its own',
         'evaluation-error': 'Modulo by zero',
+        'style-variable': 'one string literal',
     };
 
     for (const [name, explanation] of Object.entries(cases)) {
@@ -108,6 +109,18 @@ describe('extract accepts', () => {
             ['template.blade.php', 16, 'block'],
             ['template.blade.php', 19, 'statement'],
         ]);
+    });
+
+    it('lists the stylesheet a Component::style call asks for, once per package', () => {
+        const run = extract('accept-style');
+        assert.strictEqual(run.status, 0, run.stderr);
+        assert.deepStrictEqual(run.parts, [{ style: '@fixture/ui', file: 'template.php', line: 5 }]);
+    });
+
+    it('leaves the parts an earlier compile wrote unread', () => {
+        const run = extract('accept-generated-part');
+        assert.strictEqual(run.status, 0, run.stderr);
+        assert.deepStrictEqual(run.parts, []);
     });
 
     it('reads more than a megabyte of call sites', () => {

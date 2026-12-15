@@ -84,6 +84,15 @@ $result  = [
 $result['consumerErrors'] = file_get_contents($errors);
 $result['styles']         = $styles;
 
+// A stylesheet asked for by itself is enqueued like that of a part, and one that was never built is reported.
+file_put_contents("{$tmp}/parts/styled-group.css", '.group{}');
+Component::style('@styled/group');
+Component::style('@styled/group');
+Component::style('@styled/missing');
+Component::style('@styled/missing');
+$result['ownStyles']      = array_slice($styles, count($result['styles']));
+$result['ownStyleErrors'] = file_get_contents($errors);
+
 // With WP_DEBUG on, a missing part also raises a warning, which is counted here.
 define('WP_DEBUG', true);
 $warnings = 0;
