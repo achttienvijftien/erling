@@ -223,6 +223,19 @@ describe('build-time checks', () => {
         assert.strictEqual(css('breaks-ui.css').trim(), '.box{}');
     });
 
+    it('takes the css of a package without css of its own from the css package it depends on', () => {
+        const { result, css } = compileConsumer('pair', {
+            '@pair/heading-react': {
+                'package.json': JSON.stringify({ name: '@pair/heading-react', main: 'index.js', dependencies: { '@pair/heading-css': '*' } }),
+                'index.js': `exports.Heading = ${element};\n`,
+            },
+            '@pair/heading-css': { 'heading.css': '.heading{}\n' },
+        }, ["Component::render('@pair/heading-react/Heading', []);"]);
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(result.stderr, '');
+        assert.strictEqual(css('pair-heading-react.css').trim(), '.heading{}');
+    });
+
     it('has a part that uses an icon ask for the icons stylesheet at runtime, so it loads from wherever the part lives', () => {
         const { result, part, css } = compileConsumer('iconic', {
             '@iconic/ui': { 'index.js': "exports.Box = ({ children }) => require('react').createElement('div', null, children);\n", 'index.css': '.box{}\n' },
