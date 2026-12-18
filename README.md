@@ -22,10 +22,7 @@ runtime the part only fills in the values that change.
 
 ## Installation
 
-Erling isn't on Packagist yet, so add its repository first:
-
 ```sh
-composer config repositories.erling vcs https://github.com/achttienvijftien/erling
 composer require achttienvijftien/erling
 ```
 
