@@ -61,6 +61,7 @@ describe('compile', () => {
         const entry = readFileSync(join(tmp, 'islands.entry.js'), 'utf8');
         assert(entry.includes("import { hydrateRoot } from 'react-dom/client';"));
         assert(entry.includes('}, { createElement, hydrateRoot });'));
+        assert(entry.includes("import { mountIslands } from '../../islands/mount.js';"), 'the runtime comes from where this package is, which Composer decides');
         assert(!/^import .* from '[^.]/m.test(readFileSync(join(pkgDir, 'islands/mount.js'), 'utf8')), 'mount.js imports no packages');
     });
 
