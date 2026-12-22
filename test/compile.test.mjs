@@ -184,6 +184,7 @@ describe('build-time checks', () => {
         for (const [pkg, files] of Object.entries(packages)) {
             mkdirSync(join(base, 'node_modules', pkg), { recursive: true });
             for (const [file, content] of Object.entries({ 'package.json': JSON.stringify({ name: pkg, main: 'index.js' }), ...files })) {
+                mkdirSync(join(base, 'node_modules', pkg, file, '..'), { recursive: true });
                 writeFileSync(join(base, 'node_modules', pkg, file), content);
             }
         }
@@ -235,6 +236,19 @@ describe('build-time checks', () => {
         assert.strictEqual(result.status, 0, result.stderr);
         assert.strictEqual(result.stderr, '');
         assert.strictEqual(css('pair-heading-react.css').trim(), '.heading{}');
+    });
+
+    it('takes the css a package names in its package.json, wherever that file is', () => {
+        const manifest = (name, more) => ({ 'package.json': JSON.stringify({ name, ...more }) });
+        const { result, css } = compileConsumer('named', {
+            '@named/field-react': { ...manifest('@named/field-react', { main: 'index.js', dependencies: { '@named/field-css': '*' } }), 'index.js': `exports.Field = ${element};\n` },
+            '@named/field-css': { ...manifest('@named/field-css', { main: 'build/all.css' }), 'build/all.css': '.field{}\n' },
+            '@named/styled': { ...manifest('@named/styled', { main: 'index.js', style: './build/own.css' }), 'index.js': `exports.Box = ${element};\n`, 'build/own.css': '.own{}\n', 'index.css': '.other{}\n' },
+        }, ["Component::render('@named/field-react/Field', []);", "Component::render('@named/styled/Box', []);"]);
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(result.stderr, '');
+        assert.strictEqual(css('named-field-react.css').trim(), '.field{}');
+        assert.strictEqual(css('named-styled.css').trim(), '.own{}');
     });
 
     it('has a part that uses an icon ask for the icons stylesheet at runtime, so it loads from wherever the part lives', () => {
