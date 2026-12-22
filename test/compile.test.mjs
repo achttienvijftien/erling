@@ -403,7 +403,12 @@ describe('islands in the browser', () => {
 
     it('takes over the markup of the server, including what a visitor already did in it', async () => {
         // A random UUID differs in the browser by nature, and React then keeps the one of the server.
-        const isRandomId = ([message, attribute]) => message.includes('Prop `%s` did not match') && ['id', 'aria-controls'].includes(attribute);
+        const isId = (attribute) => ['id', 'aria-controls'].includes(attribute);
+        // React 18 logs one attribute, React 19 a diff of all of them.
+        const isRandomId = ([message, attribute, diff]) =>
+            message.includes('Prop `%s` did not match')
+                ? isId(attribute)
+                : message.startsWith('A tree hydrated but some attributes') && [...diff.matchAll(/^[+-]\s+([\w-]+)=/gm)].every(([, name]) => isId(name));
         assert.deepStrictEqual(logged.filter((args) => !isRandomId(args)), []);
         assert.deepStrictEqual(elements.filter((element) => !element.isConnected).map((element) => element.outerHTML), [], 'the elements are the same ones');
         assert.strictEqual(ticked.checked, true);

@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        name: React ${{ matrix.react }}
+        # Comes with Composer and PHP 8.3, the oldest version this package supports.
+        runs-on: ubuntu-24.04
+        strategy:
+            fail-fast: false
+            matrix:
+                react: [18, 19]
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 20
+            - run: npm install --global pnpm@10
+            - run: composer install
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm add --save-dev react@${{ matrix.react }} react-dom@${{ matrix.react }}
+            - run: pnpm test
