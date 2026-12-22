@@ -57,6 +57,8 @@ Holes are escaped as text, so pass an untrusted URL through `esc_url_raw()` insi
 The build reads calls without running them, so:
 
 - the component name and the props array are written out in the call;
+- in a Blade template, the call goes in a `@php` block or a `@php(...)` statement, not in `{{ }}`,
+  `{!! !!}` or the arguments of another directive;
 - `html`, `raw` and `slot` take a closure or arrow function written in the call;
 - `enum` takes a list of literal values;
 - a hole's value can't change the markup around it: use `enum` or `when` for props that change

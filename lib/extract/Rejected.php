@@ -1,6 +1,6 @@
 <?php
 /**
- * A call-site argument the build cannot use.
+ * A call, or an argument of one, that the build cannot use.
  *
  * @package AchttienVijftien\Erling
  */
