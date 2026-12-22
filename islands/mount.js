@@ -6,7 +6,7 @@
  */
 
 // No package is imported here: the consumer's generated entry passes React in, so React resolves from the consumer wherever this package is installed or linked.
-import { isDescriptor } from './descriptor.js';
+import { isDescriptor, slotElement } from './descriptor.js';
 
 /**
  * Run the mount callback once the element nears the viewport, falling back to
@@ -49,21 +49,43 @@ export function mountIslands(registry, react) {
         return registry[segments.join('/')]?.[exportName];
     };
 
-    const transform = (value) => {
+    // Where the server put the content of each slot of an island: in its markup, or in a template when the component does not show it yet.
+    const slotHosts = (wrapper) => {
+        const own = [...wrapper.querySelectorAll('[data-slot]')].filter((element) => element.closest('[data-island]') === wrapper);
+        return new Map(own.map((element) => [element.dataset.slot, element.content ?? element]));
+    };
+
+    const slot = (path, hosts) =>
+        slotElement(createElement, path, '', (element) => {
+            if (!element) {
+                return;
+            }
+            // A component that hides and shows its content gets a new, empty element, which the content moves to.
+            if (!element.hasChildNodes()) {
+                element.append(...hosts.get(path).childNodes);
+                mountUnder(element);
+            }
+            hosts.set(path, element);
+        });
+
+    const transform = (value, hosts) => {
         if (isDescriptor(value)) {
             const [name, props, ...children] = value;
-            return createElement(resolve(name), Array.isArray(props) ? null : transform(props), ...children.map(transform));
+            return createElement(resolve(name), Array.isArray(props) ? null : transform(props, hosts), ...children.map((child) => transform(child, hosts)));
         }
         if (Array.isArray(value)) {
-            return value.map(transform);
+            return value.map((entry) => transform(entry, hosts));
+        }
+        if (typeof value?.erlingSlot === 'string') {
+            return slot(value.erlingSlot, hosts);
         }
         if (value !== null && typeof value === 'object') {
-            return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, transform(entry)]));
+            return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, transform(entry, hosts)]));
         }
         return value;
     };
 
-    document.querySelectorAll('[data-island]').forEach((wrapper) => {
+    const mountUnder = (root) => root.querySelectorAll('[data-island]').forEach((wrapper) => {
         const Component = resolve(wrapper.dataset.island);
         const propsScript = wrapper.querySelector(':scope > script[type="application/json"]');
         if (!Component || !propsScript || wrapper.dataset.islandMounted) {
@@ -71,10 +93,12 @@ export function mountIslands(registry, react) {
         }
         wrapper.dataset.islandMounted = '1';
         whenVisible(wrapper, () => {
-            const { children, ...props } = transform(JSON.parse(propsScript.textContent));
+            const { children, ...props } = transform(JSON.parse(propsScript.textContent), slotHosts(wrapper));
             // React expects nothing but the component's own markup in the wrapper.
-            propsScript.remove();
+            wrapper.querySelectorAll(':scope > template[data-slot], :scope > script').forEach((element) => element.remove());
             hydrateRoot(wrapper, createElement(Component, props, ...[].concat(children ?? [])), { identifierPrefix: wrapper.dataset.islandIds });
         });
     });
+
+    mountUnder(document);
 }

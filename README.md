@@ -64,7 +64,9 @@ The build reads calls without running them, so:
 - `enum` takes a list of literal values;
 - a hole's value can't change the markup around it: use `enum` or `when` for props that change
   the structure. The build checks this with sample values;
-- an island can't take closure props yet.
+- an island gets its runtime values as text. Content from `html`, `raw` and `slot` sits in an `<erling-slot>`
+  element there, which React leaves alone. An address the component doesn't show at first is only
+  escaped as a URL when its prop has a name such as `href` or `src`.
 
 The build stops with an error naming the call when one of these doesn't hold.
 
@@ -122,7 +124,7 @@ Your engine goes before the built-in ones, so it can also take over their files.
   `erling-gemeente-denhaag-tab`. When a theme and a plugin ship different versions of a package, both
   stylesheets load, the second with its version after the handle. Rules they share still affect each
   other, so keep the versions on one site the same where you can.
-- An id that a component makes with React's `useId()` becomes a new one from `wp_unique_id()` each time the
+- An id that a component makes with React's `useId()` or as a random UUID becomes a new one from `wp_unique_id()` each time the
   part is rendered, so it stays unique on the page.
 - `Component::style('<package>')` enqueues a package's stylesheet for markup you write yourself.
 - For islands, build the `--entry` file with your own bundler and register the result under the

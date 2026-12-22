@@ -63,9 +63,20 @@ exports.Signup = ({ children }) => {
     return h('p', { className: 'ui-signup' }, h('input', { id, type: 'checkbox', onChange: () => setChanges(changes + 1) }), h('label', { htmlFor: id }, children, ' changed ', changes));
 };
 
-exports.SlotIsland = ({ children }) => {
-    const [open] = React.useState(true);
-    return h('div', null, open ? children : null);
+// Makes its ids with a random UUID, and keeps the content of every panel on the page.
+exports.Panels = ({ tabs }) => {
+    const [ids] = React.useState(() => tabs.map(() => crypto.randomUUID()));
+    const [current, setCurrent] = React.useState(0);
+    return h('div', { className: 'ui-panels' },
+        tabs.map((tab, index) => h('button', { key: index, 'aria-controls': ids[index], onClick: () => setCurrent(index) }, tab.label)),
+        tabs.map((tab, index) => h('div', { key: index, id: ids[index], hidden: index !== current }, tab.body))
+    );
+};
+
+// Prints its content and link only while it is open.
+exports.Disclosure = ({ label, href, children }) => {
+    const [open, setOpen] = React.useState(false);
+    return h('div', { className: 'ui-disclosure' }, h('button', { onClick: () => setOpen(!open) }, label), open ? h('div', null, children, h('a', { href }, 'more')) : null);
 };
 
 // Islands without state: each only puts an event handler on a DOM element, through createElement or the automatic JSX runtime.

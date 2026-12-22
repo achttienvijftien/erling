@@ -123,6 +123,15 @@ final class Component {
     }
 
     /**
+     * A runtime value as JSON for the script of an interactive component, which only compiled parts call.
+     *
+     * @param string $escaped The value escaped for the markup, so that the browser gets the text and addresses the server prints.
+     */
+    public static function json(string $escaped): string {
+        return (string) json_encode(html_entity_decode($escaped, ENT_QUOTES | ENT_HTML5), JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    /**
      * Enqueue the stylesheet the build wrote for a package, and tell whether the location holds one.
      */
     private static function enqueueStyle(string $location, string $package): bool {

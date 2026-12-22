@@ -64,3 +64,16 @@ Component::render('@fixture/ui/Tagged', [
 for ($copy = 0; $copy < 2; $copy++) {
     Component::render('@fixture/ui/Signup', ['children' => 'News']);
 }
+
+Component::render('@fixture/ui/Panels', [
+    'tabs' => [
+        ['label' => fn() => 'Caf&eacute; &amp; "bar" </script>', 'body' => Component::slot(fn() => Component::render('@fixture/ui/Signup', ['children' => fn() => 'Nested']))],
+        ['label' => fn() => 'Rich', 'body' => Component::html(fn() => '<em>rich</em>')],
+    ],
+]);
+
+Component::render('@fixture/ui/Disclosure', [
+    'label'    => fn() => 'Details',
+    'href'     => fn() => 'javascript:alert(1)',
+    'children' => Component::slot(fn() => Component::render('@fixture/ui/Signup', ['children' => fn() => 'Hidden'])),
+]);

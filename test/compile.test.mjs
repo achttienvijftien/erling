@@ -13,7 +13,7 @@ const pkgDir = fileURLToPath(new URL('..', import.meta.url));
 const cli = join(pkgDir, 'bin/cli.mjs');
 const fixture = join(pkgDir, 'test/fixture/consumer');
 const tmp = join(pkgDir, 'test/tmp');
-let parts;
+let parts, result;
 
 // The compiled fixture part whose file name starts with the prefix.
 const part = (prefix) => readFileSync(join(tmp, 'parts', parts.find((f) => f.startsWith(prefix))), 'utf8');
@@ -26,6 +26,7 @@ before(() => {
     rmSync(tmp, { recursive: true, force: true });
     execFileSync('node', [cli, 'compile', '--root', fixture, '--parts', join(tmp, 'parts'), '--modules', pkgDir, '--entry', join(tmp, 'islands.entry.js')], { stdio: 'inherit' });
     parts = readdirSync(join(tmp, 'parts'));
+    result = JSON.parse(execFileSync('php', [join(pkgDir, 'test/runtime.php'), tmp], { encoding: 'utf8' }));
 });
 
 describe('compile', () => {
@@ -79,12 +80,6 @@ describe('compile', () => {
         const list = part('fixture-ui-list-');
         assert(list.includes("<?php $dynamic['children'](); ?>"));
         assert(!/echo[^;]*\$dynamic\['children'\]/.test(list));
-    });
-
-    it('rejects a slot on an island', () => {
-        const result = compileCase('build-island-slot');
-        assert.notStrictEqual(result.status, 0);
-        assert.match(result.stderr, /interactive parts do not support closure props/);
     });
 
     it('assembles the package css', () => {
@@ -297,12 +292,6 @@ describe('build-time checks', () => {
 });
 
 describe('runtime round trip', () => {
-    let result;
-
-    before(() => {
-        result = JSON.parse(execFileSync('php', [join(pkgDir, 'test/runtime.php'), tmp], { encoding: 'utf8' }));
-    });
-
     it('finds the compiled part for every call site', () => {
         assert.strictEqual(result.consumerErrors, '');
         assert.match(result.plain, /ui-button--plain/);
@@ -326,31 +315,6 @@ describe('runtime round trip', () => {
         assert.deepStrictEqual(result.pluginStyles.same, []);
         const [[handle, url, version], ...rest] = result.pluginStyles.other;
         assert.deepStrictEqual([handle, url, rest], [`erling-styled-group-${version}`, 'https://theme.test/other/styled-group.css', []]);
-    });
-
-    it('takes over the markup of an island, including what a visitor already did in it', async (t) => {
-        const { window } = new JSDOM(result.plain);
-        Object.assign(globalThis, { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true });
-        globalThis.navigator ??= window.navigator;
-        const logged = t.mock.method(console, 'error', () => {});
-
-        // React looks for a browser when it is imported, so that waits until there is one.
-        const { act, createElement } = await import('react');
-        const { hydrateRoot } = await import('react-dom/client');
-        const { mountIslands } = await import('../islands/mount.js');
-
-        const boxes = [...document.querySelectorAll('.ui-signup input')];
-        boxes[0].checked = true;
-        await act(async () => mountIslands({ '@fixture/ui': await import('@fixture/ui') }, { createElement, hydrateRoot }));
-
-        assert.deepStrictEqual(logged.mock.calls.map(({ arguments: args }) => args.join(' ')), []);
-        assert.deepStrictEqual([...document.querySelectorAll('.ui-signup input')], boxes, 'the elements are the same ones');
-        assert.deepStrictEqual(boxes.map((box) => box.checked), [true, false]);
-
-        const labels = boxes.map((box) => document.querySelector(`label[for="${box.id}"]`));
-        assert.notStrictEqual(boxes[0].id, boxes[1].id);
-        await act(async () => boxes[1].click());
-        assert.deepStrictEqual(labels.map((label) => label.textContent), ['News changed 0', 'News changed 1']);
     });
 
     it('escapes text, filters html and leaves raw untouched', () => {
@@ -405,5 +369,80 @@ describe('runtime round trip', () => {
 
     it('reports props that cannot be encoded instead of throwing', () => {
         assert.match(result.unencodableErrors, /@fixture\/ui\/Label cannot be looked up, because its props cannot be encoded as JSON/);
+    });
+});
+
+describe('islands in the browser', () => {
+    let act, ticked, elements;
+    const logged = [];
+    const signup = (text) => [...document.querySelectorAll('.ui-signup')].filter((element) => element.textContent.startsWith(text));
+    const click = (element) => act(async () => element.click());
+
+    before(async () => {
+        const { window } = new JSDOM(result.plain);
+        Object.assign(globalThis, { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true });
+        globalThis.navigator ??= window.navigator;
+
+        // React looks for a browser when it is imported, so that waits until there is one.
+        const react = await import('react');
+        const { hydrateRoot } = await import('react-dom/client');
+        const { mountIslands } = await import('../islands/mount.js');
+        act = react.act;
+
+        // A visitor ticks a box before the script runs.
+        ticked = signup('News')[0].querySelector('input');
+        ticked.checked = true;
+        elements = [...document.querySelectorAll('[data-island] *:not(script, template)')];
+
+        const original = console.error;
+        console.error = (...args) => logged.push(args);
+        await act(async () => mountIslands({ '@fixture/ui': await import('@fixture/ui') }, { createElement: react.createElement, hydrateRoot }));
+        console.error = original;
+    });
+
+    it('takes over the markup of the server, including what a visitor already did in it', async () => {
+        // A random UUID differs in the browser by nature, and React then keeps the one of the server.
+        const isRandomId = ([message, attribute]) => message.includes('Prop `%s` did not match') && ['id', 'aria-controls'].includes(attribute);
+        assert.deepStrictEqual(logged.filter((args) => !isRandomId(args)), []);
+        assert.deepStrictEqual(elements.filter((element) => !element.isConnected).map((element) => element.outerHTML), [], 'the elements are the same ones');
+        assert.strictEqual(ticked.checked, true);
+
+        const [first, second] = signup('News');
+        assert.notStrictEqual(first.querySelector('input').id, second.querySelector('input').id);
+        assert.strictEqual(second.querySelector('label').htmlFor, second.querySelector('input').id);
+        await click(second.querySelector('input'));
+        assert.deepStrictEqual([first.textContent, second.textContent], ['News changed 0', 'News changed 1']);
+    });
+
+    it('gives a component its runtime values, as the text the server shows', async () => {
+        const [first, second] = document.querySelectorAll('.ui-panels > button');
+        const panels = [...document.querySelectorAll('.ui-panels > div')];
+        await click(second);
+        assert.deepStrictEqual([first.textContent, second.textContent], ['Caf\u00e9 & "bar" </script>', 'Rich']);
+        assert.deepStrictEqual(panels.map((panel) => panel.hidden), [true, false]);
+        assert.deepStrictEqual(panels.map((panel) => panel.id), [first, second].map((button) => button.getAttribute('aria-controls')));
+        assert.strictEqual(panels[1].querySelector('em').textContent, 'rich');
+        assert.match(panels[0].id, /^erling-\d+$/);
+    });
+
+    it('keeps an island inside the content of another one working', async () => {
+        const [nested] = signup('Nested');
+        await click(nested.querySelector('input'));
+        assert.strictEqual(nested.textContent, 'Nested changed 1');
+    });
+
+    it('shows content that was not on the page yet each time it opens, with the islands in it', async () => {
+        const button = document.querySelector('.ui-disclosure button');
+        assert.deepStrictEqual(signup('Hidden'), []);
+        await click(button);
+        await click(signup('Hidden')[0].querySelector('input'));
+        await click(button);
+        assert.deepStrictEqual(signup('Hidden'), []);
+        await click(button);
+        assert.strictEqual(signup('Hidden')[0].textContent, 'Hidden changed 1');
+    });
+
+    it('hands the browser no address the server would not print', () => {
+        assert.strictEqual(document.querySelector('.ui-disclosure a').getAttribute('href'), '');
     });
 });

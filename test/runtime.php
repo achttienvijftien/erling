@@ -64,7 +64,8 @@ function wp_unique_id(string $prefix = ''): string {
 }
 
 function esc_html(string $text): string {
-    return htmlspecialchars($text, ENT_QUOTES);
+    // Like WordPress, which leaves entities that are already there alone.
+    return htmlspecialchars($text, ENT_QUOTES, 'UTF-8', false);
 }
 
 function esc_url(string $url): string {
