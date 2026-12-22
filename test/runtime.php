@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 use AchttienVijftien\Erling\Component;
+use AchttienVijftien\Erling\PartIdentity;
 
 $tmp    = $argv[1];
 $errors = "{$tmp}/error.log";
@@ -23,8 +24,11 @@ function get_template_directory(): string {
     return get_stylesheet_directory();
 }
 
+$plugins = [];
+
 function apply_filters(string $hook, mixed $value): mixed {
-    return $value;
+    global $plugins;
+    return [...$value, ...$plugins];
 }
 
 function get_theme_file_uri(string $path): string {
@@ -102,6 +106,20 @@ Component::style('@styled/missing');
 Component::style('@styled/missing');
 $result['ownStyles']      = array_slice($styles, count($result['styles']));
 $result['ownStyleErrors'] = file_get_contents($errors);
+
+// Two plugins built the same package, one at the version of the theme and one at another, each with a part of its own.
+$plugins = ["{$tmp}/same", "{$tmp}/other"];
+foreach (['same' => '.group{}', 'other' => '.group{color:red}'] as $plugin => $css) {
+    $props = ['from' => $plugin];
+    mkdir("{$tmp}/{$plugin}");
+    file_put_contents("{$tmp}/{$plugin}/styled-group.css", $css);
+    file_put_contents("{$tmp}/{$plugin}/" . PartIdentity::name('@styled/box/Box', $props) . '.php', "<?php \\AchttienVijftien\\Erling\\Component::style('@styled/group', \$location); ?>");
+    $before = count($styles);
+    Component::render('@styled/box/Box', $props);
+    Component::render('@styled/box/Box', $props);
+    $result['pluginStyles'][$plugin] = array_slice($styles, $before);
+}
+$plugins = [];
 
 // With WP_DEBUG on, a missing part also raises a warning, which is counted here.
 define('WP_DEBUG', true);

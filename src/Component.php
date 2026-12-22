@@ -97,7 +97,7 @@ final class Component {
             $file = "{$location}/{$name}.php";
             if (is_readable($file)) {
                 self::enqueueStyle($location, substr($component, 0, (int) strrpos($component, '/')));
-                // The compiled part reads $dynamic for its closure props.
+                // The compiled part reads $dynamic for its closure props and $location for the stylesheets of nested packages.
                 include $file;
                 return;
             }
@@ -108,9 +108,12 @@ final class Component {
 
     /**
      * Enqueue the stylesheet of a package whose markup is written by hand, such as a package that ships css only.
+     *
+     * @param string $package Package name, as a literal (the build reads it from this call site).
+     * @param string|null $partLocation Directory to look in first, which only compiled parts pass.
      */
-    public static function style(string $package): void {
-        foreach (self::locations() as $location) {
+    public static function style(string $package, ?string $partLocation = null): void {
+        foreach (array_filter([$partLocation, ...self::locations()]) as $location) {
             if (self::enqueueStyle($location, $package)) {
                 return;
             }
@@ -123,6 +126,8 @@ final class Component {
      * Enqueue the stylesheet the build wrote for a package, and tell whether the location holds one.
      */
     private static function enqueueStyle(string $location, string $package): bool {
+        static $versions = [], $firstVersions = [];
+
         // The build names the stylesheet after the package, see fileNameOf() in lib/compile/descriptors.mjs.
         $name   = str_replace(['@', '/'], ['', '-'], $package);
         $handle = "erling-{$name}";
@@ -132,9 +137,16 @@ final class Component {
             return false;
         }
 
+        // A content hash as the version makes browsers refetch the stylesheet only when it changes.
+        $version = $versions[$file] ??= substr((string) md5_file($file), 0, 8);
+
+        // Two consumers can ship a package at different versions, and the first one's stylesheet may lack rules the other needs.
+        if (($firstVersions[$handle] ??= $version) !== $version) {
+            $handle .= "-{$version}";
+        }
+
         if (!wp_style_is($handle)) {
-            // A content hash as the version makes browsers refetch the stylesheet only when it changes.
-            wp_enqueue_style($handle, self::urlOf($file), [], substr((string) md5_file($file), 0, 8));
+            wp_enqueue_style($handle, self::urlOf($file), [], $version);
         }
 
         return true;

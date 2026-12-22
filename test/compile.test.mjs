@@ -260,7 +260,7 @@ describe('build-time checks', () => {
         assert.strictEqual(css('iconic-icons.css').trim(), '.icon{}');
 
         const php = part('iconic-ui-box-');
-        assert(php.includes("\\AchttienVijftien\\Erling\\Component::style('@iconic/icons');"), php);
+        assert(php.includes("\\AchttienVijftien\\Erling\\Component::style('@iconic/icons', $location);"), php);
         assert(!php.includes('get_theme_file_uri'), php);
     });
 
@@ -276,7 +276,7 @@ describe('build-time checks', () => {
         assert.strictEqual(css('nested-deep.css').trim(), '.deep{}');
 
         // Component::render() enqueues the stylesheet of the outer package itself.
-        const asked = [...part('nested-outer-box-').matchAll(/Component::style\('([^']+)'\);/g)].map(([, pkg]) => pkg);
+        const asked = [...part('nested-outer-box-').matchAll(/Component::style\('([^']+)', \$location\);/g)].map(([, pkg]) => pkg);
         assert.deepStrictEqual(asked, ['@nested/inner', '@nested/deep']);
     });
 
@@ -318,6 +318,12 @@ describe('runtime round trip', () => {
         assert.deepStrictEqual(result.ownStyles.map(([handle, url]) => [handle, url]), [['erling-styled-group', 'https://theme.test/parts/styled-group.css']]);
         assert.strictEqual(result.ownStyleErrors.trim().split('\n').length, 1);
         assert.match(result.ownStyleErrors, /Stylesheet for @styled\/missing has not been built yet/);
+    });
+
+    it('enqueues another version of a stylesheet next to the first, and the same version only once', () => {
+        assert.deepStrictEqual(result.pluginStyles.same, []);
+        const [[handle, url, version], ...rest] = result.pluginStyles.other;
+        assert.deepStrictEqual([handle, url, rest], [`erling-styled-group-${version}`, 'https://theme.test/other/styled-group.css', []]);
     });
 
     it('escapes text, filters html and leaves raw untouched', () => {

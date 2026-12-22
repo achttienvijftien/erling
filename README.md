@@ -119,7 +119,9 @@ Your engine goes before the built-in ones, so it can also take over their files.
 
 - `Component::render()` enqueues the stylesheet of each package it renders. The handle is the
   package name with an `erling-` prefix, without the `@` and with `-` for `/`, such as
-  `erling-gemeente-denhaag-tab`.
+  `erling-gemeente-denhaag-tab`. When a theme and a plugin ship different versions of a package, both
+  stylesheets load, the second with its version after the handle. Rules they share still affect each
+  other, so keep the versions on one site the same where you can.
 - An id that a component makes with React's `useId()` becomes a new one from `wp_unique_id()` each time the
   part is rendered, so it stays unique on the page.
 - `Component::style('<package>')` enqueues a package's stylesheet for markup you write yourself.
