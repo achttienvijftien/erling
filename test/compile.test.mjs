@@ -102,6 +102,7 @@ describe('build-time checks', () => {
         ['a component that throws while rendering', 'build-render-throws', 'could not be rendered'],
         ['a component the package does not export', 'build-unknown-export', 'is not exported by @fixture/ui'],
         ['an html value where only a string can go', 'build-html-attribute', 'only a string can go'],
+        ['a component that alters the id it makes', 'build-altered-id', 'useId()'],
     ];
     for (const [description, name, named] of rejected) {
         it(`rejects ${description}`, () => {
@@ -321,6 +322,14 @@ describe('runtime round trip', () => {
         const html = result.list.replaceAll('\n', '');
         assert.strictEqual(html.match(/<li class="ui-item">/g).length, 3);
         assert(html.includes('<ul class="ui-list"><li class="ui-item">one</li><li class="ui-item">&lt;b&gt;x&lt;/b&gt;</li><li class="ui-item">three</li></ul>'));
+    });
+
+    it('gives every rendered copy of a component an id of its own', () => {
+        const fields = [...result.plain.matchAll(/<label for="([^"]+)">(\w+)<\/label><input id="([^"]+)" aria-describedby="([^"]+)"\/><p id="([^"]+)">/g)].map((match) => match.slice(1));
+        assert.deepStrictEqual(fields, [
+            ['erling-1', 'Street', 'erling-1', 'erling-1-hint', 'erling-1-hint'],
+            ['erling-2', 'City', 'erling-2', 'erling-2-hint', 'erling-2-hint'],
+        ]);
     });
 
     it('prints one value wherever a component repeats a prop', () => {

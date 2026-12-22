@@ -22,6 +22,15 @@ exports.Field = ({ id, children }) => h('div', null, h('label', { htmlFor: id },
 
 exports.Twice = ({ children }) => h('div', null, h('p', null, children), h('p', null, children));
 
+// These make their own ids, the way form fields do.
+
+exports.AutoField = ({ children }) => {
+    const id = React.useId().replace(/:/g, '');
+    return h('div', null, h('label', { htmlFor: id }, children), h('input', { id, 'aria-describedby': `${id}-hint` }), h('p', { id: `${id}-hint` }));
+};
+
+exports.ShoutedId = ({ children }) => h('p', { id: React.useId().toUpperCase() }, children);
+
 // Islands: each holds client state, in its own body, in a child component or in a custom hook.
 
 exports.Toggle = ({ children }) => {

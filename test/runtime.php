@@ -54,6 +54,11 @@ function wp_enqueue_style(string $handle, string $src, array $deps, string $vers
 function wp_enqueue_script(mixed ...$args): void {
 }
 
+function wp_unique_id(string $prefix = ''): string {
+    static $number = 0;
+    return $prefix . ++$number;
+}
+
 function esc_html(string $text): string {
     return htmlspecialchars($text, ENT_QUOTES);
 }

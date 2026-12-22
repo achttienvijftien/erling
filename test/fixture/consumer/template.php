@@ -40,6 +40,10 @@ Component::render('@fixture/ui/List', [
     }),
 ]);
 
+foreach (['Street', 'City'] as $label) {
+    Component::render('@fixture/ui/AutoField', ['children' => fn() => $label]);
+}
+
 $fieldNumber = 0;
 
 Component::render('@fixture/ui/Field', [

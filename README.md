@@ -119,6 +119,8 @@ Your engine goes before the built-in ones, so it can also take over their files.
 - `Component::render()` enqueues the stylesheet of each package it renders. The handle is the
   package name with an `erling-` prefix, without the `@` and with `-` for `/`, such as
   `erling-gemeente-denhaag-tab`.
+- An id that a component makes with React's `useId()` becomes a new one from `wp_unique_id()` each time the
+  part is rendered, so it stays unique on the page.
 - `Component::style('<package>')` enqueues a package's stylesheet for markup you write yourself.
 - For islands, build the `--entry` file with your own bundler and register the result under the
   `--handle` name.
