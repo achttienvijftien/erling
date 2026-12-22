@@ -60,3 +60,7 @@ Component::render('@fixture/ui/Twice', ['children' => Component::slot(fn() => Co
 Component::render('@fixture/ui/Tagged', [
     ...Component::when(!empty($attributes['label']), ['aria-label' => fn() => $attributes['label']]),
 ]);
+
+for ($copy = 0; $copy < 2; $copy++) {
+    Component::render('@fixture/ui/Signup', ['children' => 'News']);
+}

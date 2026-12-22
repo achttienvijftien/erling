@@ -57,6 +57,12 @@ exports.Flagged = () => {
     return h('div', { className: 'ui-flagged' }, flag ? 'yes' : 'no');
 };
 
+exports.Signup = ({ children }) => {
+    const id = React.useId();
+    const [changes, setChanges] = React.useState(0);
+    return h('p', { className: 'ui-signup' }, h('input', { id, type: 'checkbox', onChange: () => setChanges(changes + 1) }), h('label', { htmlFor: id }, children, ' changed ', changes));
+};
+
 exports.SlotIsland = ({ children }) => {
     const [open] = React.useState(true);
     return h('div', null, open ? children : null);

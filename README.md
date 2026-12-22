@@ -12,7 +12,7 @@ runtime the part only fills in the values that change.
 3. At runtime, `Component::render()` echoes the part that belongs to the call and enqueues its
    stylesheet. The server needs neither Node nor React.
 4. A component that holds state or handles events becomes an island: the part renders its markup,
-   and a small script mounts the real component in the browser when it nears the viewport.
+   and a small script has the real component take over that markup in the browser when it nears the viewport.
 
 ## Requirements
 

@@ -5,6 +5,8 @@ import { before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert';
 
+import { JSDOM } from 'jsdom';
+
 import { MARKERS } from '../lib/compile/holes.mjs';
 
 const pkgDir = fileURLToPath(new URL('..', import.meta.url));
@@ -56,8 +58,8 @@ describe('compile', () => {
 
     it('keeps React imports in the generated entry, not in the browser runtime', () => {
         const entry = readFileSync(join(tmp, 'islands.entry.js'), 'utf8');
-        assert(entry.includes("import { createRoot } from 'react-dom/client';"));
-        assert(entry.includes('}, { createElement, createRoot });'));
+        assert(entry.includes("import { hydrateRoot } from 'react-dom/client';"));
+        assert(entry.includes('}, { createElement, hydrateRoot });'));
         assert(!/^import .* from '[^.]/m.test(readFileSync(join(pkgDir, 'islands/mount.js'), 'utf8')), 'mount.js imports no packages');
     });
 
@@ -326,6 +328,31 @@ describe('runtime round trip', () => {
         assert.deepStrictEqual([handle, url, rest], [`erling-styled-group-${version}`, 'https://theme.test/other/styled-group.css', []]);
     });
 
+    it('takes over the markup of an island, including what a visitor already did in it', async (t) => {
+        const { window } = new JSDOM(result.plain);
+        Object.assign(globalThis, { window, document: window.document, IS_REACT_ACT_ENVIRONMENT: true });
+        globalThis.navigator ??= window.navigator;
+        const logged = t.mock.method(console, 'error', () => {});
+
+        // React looks for a browser when it is imported, so that waits until there is one.
+        const { act, createElement } = await import('react');
+        const { hydrateRoot } = await import('react-dom/client');
+        const { mountIslands } = await import('../islands/mount.js');
+
+        const boxes = [...document.querySelectorAll('.ui-signup input')];
+        boxes[0].checked = true;
+        await act(async () => mountIslands({ '@fixture/ui': await import('@fixture/ui') }, { createElement, hydrateRoot }));
+
+        assert.deepStrictEqual(logged.mock.calls.map(({ arguments: args }) => args.join(' ')), []);
+        assert.deepStrictEqual([...document.querySelectorAll('.ui-signup input')], boxes, 'the elements are the same ones');
+        assert.deepStrictEqual(boxes.map((box) => box.checked), [true, false]);
+
+        const labels = boxes.map((box) => document.querySelector(`label[for="${box.id}"]`));
+        assert.notStrictEqual(boxes[0].id, boxes[1].id);
+        await act(async () => boxes[1].click());
+        assert.deepStrictEqual(labels.map((label) => label.textContent), ['News changed 0', 'News changed 1']);
+    });
+
     it('escapes text, filters html and leaves raw untouched', () => {
         assert(result.hostile.includes('title="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"'));
         assert(!result.hostile.includes('<script>alert'));
@@ -351,10 +378,10 @@ describe('runtime round trip', () => {
 
     it('gives every rendered copy of a component an id of its own', () => {
         const fields = [...result.plain.matchAll(/<label for="([^"]+)">(\w+)<\/label><input id="([^"]+)" aria-describedby="([^"]+)"\/><p id="([^"]+)">/g)].map((match) => match.slice(1));
-        assert.deepStrictEqual(fields, [
-            ['erling-1', 'Street', 'erling-1', 'erling-1-hint', 'erling-1-hint'],
-            ['erling-2', 'City', 'erling-2', 'erling-2-hint', 'erling-2-hint'],
-        ]);
+        assert.deepStrictEqual(fields.map(([id, label]) => [label, id, id, `${id}-hint`, `${id}-hint`]), fields.map(([id, label, ...others]) => [label, id, ...others]));
+        assert.deepStrictEqual(fields.map(([, label]) => label), ['Street', 'City']);
+        assert.notStrictEqual(fields[0][0], fields[1][0]);
+        assert.match(fields[0][0], /^erling-\d+$/);
     });
 
     it('prints one value wherever a component repeats a prop', () => {
