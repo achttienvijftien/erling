@@ -249,6 +249,22 @@ describe('build-time checks', () => {
         assert(!php.includes('get_theme_file_uri'), php);
     });
 
+    it('has a part ask for the stylesheet of every package nested in it, once', () => {
+        const box = "exports.Box = ({ children }) => require('react').createElement('div', null, children);\n";
+        const { result, part, css } = compileConsumer('nested', {
+            '@nested/outer': { 'index.js': box, 'index.css': '.outer{}\n' },
+            '@nested/inner': { 'index.js': box, 'index.css': '.inner{}\n' },
+            '@nested/deep': { 'index.js': box, 'index.css': '.deep{}\n' },
+        }, ["Component::render('@nested/outer/Box', ['children' => [['@nested/inner/Box', [], ['@nested/deep/Box', [], 'x']], ['@nested/deep/Box', [], 'y'], ['@nested/outer/Box', [], 'z']]]);"]);
+        assert.strictEqual(result.status, 0, result.stderr);
+        assert.strictEqual(css('nested-inner.css').trim(), '.inner{}');
+        assert.strictEqual(css('nested-deep.css').trim(), '.deep{}');
+
+        // Component::render() enqueues the stylesheet of the outer package itself.
+        const asked = [...part('nested-outer-box-').matchAll(/Component::style\('([^']+)'\);/g)].map(([, pkg]) => pkg);
+        assert.deepStrictEqual(asked, ['@nested/inner', '@nested/deep']);
+    });
+
     it('writes the stylesheet a Component::style call asks for, also for a package without a script', () => {
         const { result, css } = compileConsumer('styled', { '@styled/group': { 'index.css': '.group{}\n' } }, ["Component::style('@styled/group');"]);
         assert.strictEqual(result.status, 0, result.stderr);
