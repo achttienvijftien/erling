@@ -128,7 +128,24 @@ Your engine goes before the built-in ones, so it can also take over their files.
   part is rendered, so it stays unique on the page.
 - `Component::style('<package>')` enqueues a package's stylesheet for markup you write yourself.
 - For islands, build the `--entry` file with your own bundler and register the result under the
-  `--handle` name.
+  `--handle` name. Bundle React with it, instead of using the copy WordPress includes:
+  `@wordpress/scripts` leaves out `react` and `react-dom` but not `react-dom/client`, and with React 19
+  installed that mixes two copies, which breaks the islands. `WP_NO_EXTERNALS` makes it bundle all of
+  React:
+
+  ```sh
+  WP_NO_EXTERNALS=true wp-scripts build ./resources/islands.js --output-path=build/islands
+  ```
+
+  ```php
+  add_action('init', fn() => wp_register_script(
+      'erling-islands',
+      plugins_url('build/islands/islands.js', __FILE__),
+      [],
+      '1.0.0',
+      ['in_footer' => true],
+  ));
+  ```
 - A part that hasn't been built is skipped instead of breaking the page. It is logged once per
   request, and with `WP_DEBUG` on it also triggers a PHP warning.
 
