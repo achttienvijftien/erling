@@ -187,11 +187,19 @@ spl_autoload_register(static function (string $class): void {
         ).map((f) => f.name);
         assert.deepStrictEqual(names, [
             'fixture-ui-label-f36ac3eb',
-            'plain-package-label-529543f2',
+            'plain-package-label-c8c9e903',
             'fixture-ui-label-3ea4bac1',
             'fixture-ui-button-3e4a7200',
             'fixture-ui-button-4829936f',
         ]);
+    });
+
+    it('names a part with a decimal number the same whatever precision PHP writes floats with', () => {
+        const root = temporaryRoot({ 'template.php': template("Component::render('@fixture/ui/Label', ['ratio' => 0.1, 'style' => ['opacity' => 0.7]]);") });
+        const partWith = (precision) => JSON.parse(spawnSync('php', ['-d', `serialize_precision=${precision}`, join(pkgDir, 'lib/extract.php'), root], { encoding: 'utf8' }).stdout)[0];
+        assert.strictEqual(partWith(17).name, partWith(-1).name);
+        // The build still gets the number itself, which React treats differently from a text.
+        assert.deepStrictEqual(partWith(17).props, { ratio: 0.1, style: { opacity: 0.7 } });
     });
 
     it('keeps the order of children and of nested data, where it has a meaning', () => {

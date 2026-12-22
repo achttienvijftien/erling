@@ -79,6 +79,13 @@ final class PartIdentity {
      * @param array<string|int, mixed> $markedProps Props as returned by mark().
      */
     public static function name(string $component, array $markedProps): string {
+        // json_encode() writes a float with the precision set in php.ini, which can differ between the build and the site.
+        array_walk_recursive($markedProps, static function (mixed &$value): void {
+            if (is_float($value) && is_finite($value)) {
+                $value = sprintf('float:%.*H', -1, $value);
+            }
+        });
+
         return strtolower(str_replace(['@', '/'], ['', '-'], $component)) . '-' . substr(md5($component . json_encode($markedProps, JSON_THROW_ON_ERROR)), 0, 8);
     }
 }
