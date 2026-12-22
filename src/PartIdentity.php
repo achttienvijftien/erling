@@ -26,13 +26,18 @@ final class PartIdentity {
     ];
 
     /**
-     * Replace closures and value wrappers with path markers, returning the marked props and the path => closure map.
+     * Replace closures and value wrappers with path markers, returning the marked props, in alphabetical order, and the path => closure map.
      *
      * @param array<string|int, mixed> $props Props, or an array nested within them.
      * @return array{0: array<string|int, mixed>, 1: array<string, \Closure>}
      */
     public static function mark(array $props, string $prefix = ''): array {
         $dynamic = [];
+
+        // The order of an element's props means nothing to React, so it must not lead to another part either.
+        if ($prefix === '') {
+            ksort($props, SORT_STRING);
+        }
 
         foreach ($props as $key => $value) {
             $path = $prefix === '' ? (string) $key : "{$prefix}.{$key}";
@@ -44,12 +49,28 @@ final class PartIdentity {
                 $props[$key]    = '%%' . self::MARKER_TYPES[$value::class] . $path . '%%';
                 $dynamic[$path] = $value->closure;
             } elseif (is_array($value)) {
+                if (self::isElementWithProps($value)) {
+                    ksort($value[1], SORT_STRING);
+                }
                 [$props[$key], $nested] = self::mark($value, $path);
                 $dynamic               += $nested;
             }
         }
 
         return [$props, $dynamic];
+    }
+
+    /**
+     * Whether an array is a nested element with props of its own, by the same shape as isDescriptor() in islands/descriptor.js.
+     *
+     * @param array<string|int, mixed> $value
+     */
+    private static function isElementWithProps(array $value): bool {
+        return array_is_list($value)
+            && is_string($value[0] ?? null)
+            && str_contains($value[0], '/')
+            && is_array($value[1] ?? null)
+            && !array_is_list($value[1]);
     }
 
     /**

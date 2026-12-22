@@ -156,9 +156,36 @@ spl_autoload_register(static function (string $class): void {
         assert.strictEqual(JSON.parse(run.stdout).length, 1);
     });
 
-    it('compiles a when group as one part per shape, keeping the key order', () => {
+    it('compiles a when group as one part per shape', () => {
         const shapes = extract('accept-when').parts.map((f) => Object.keys(f.props));
-        assert.deepStrictEqual(shapes, [['id', 'aria-label', 'title'], ['id', 'title']]);
+        assert.deepStrictEqual(shapes, [['aria-label', 'id', 'title'], ['id', 'title']]);
+    });
+
+    // The parts of several calls in one template.
+    const partsOf = (...calls) => {
+        const root = temporaryRoot({ 'template.php': template(calls.join('\n')) });
+        const run = spawnSync('php', [join(pkgDir, 'lib/extract.php'), root], { encoding: 'utf8' });
+        assert.strictEqual(run.status, 0, run.stderr);
+        return JSON.parse(run.stdout);
+    };
+
+    it('gives the same props one part, whatever order they are written in', () => {
+        const parts = partsOf(
+            "Component::render('@fixture/ui/Button', ['tone' => 'fancy', 'title' => fn() => $a, 'children' => [['@fixture/ui/Label', ['id' => 'x', 'tone' => 'a'], 'text']]]);",
+            "Component::render('@fixture/ui/Button', ['children' => [['@fixture/ui/Label', ['tone' => 'a', 'id' => 'x'], 'text']], 'title' => fn() => $a, 'tone' => 'fancy']);"
+        );
+        assert.strictEqual(parts.length, 1);
+    });
+
+    it('keeps the order of children and of nested data, where it has a meaning', () => {
+        const parts = partsOf(
+            "Component::render('@fixture/ui/Label', ['style' => ['marginTop' => '1px', 'margin' => '0']]);",
+            "Component::render('@fixture/ui/Label', ['style' => ['margin' => '0', 'marginTop' => '1px']]);",
+            "Component::render('@fixture/ui/Label', ['children' => ['b', 'a']]);",
+            "Component::render('@fixture/ui/Label', ['children' => ['a', 'b']]);"
+        );
+        assert.strictEqual(parts.length, 4);
+        assert.deepStrictEqual(Object.keys(parts[0].props.style), ['marginTop', 'margin']);
     });
 
     it('expands an enum only inside its own when branch', () => {
