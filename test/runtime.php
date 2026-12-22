@@ -63,6 +63,10 @@ function esc_html(string $text): string {
     return htmlspecialchars($text, ENT_QUOTES);
 }
 
+function esc_url(string $url): string {
+    return str_starts_with($url, 'javascript:') ? '' : "{$url}#esc_url";
+}
+
 function wp_kses_post(string $html): string {
     return "<!--kses-->{$html}";
 }
@@ -85,6 +89,7 @@ $result  = [
     'hostile' => render_consumer(['tone' => 'plain', 'title' => $hostile]),
     'list'    => render_consumer(['items' => ['one', '<b>x</b>', 'three']]),
     'label'   => render_consumer(['label' => 'Hi <there>']),
+    'script'  => render_consumer(['url' => 'javascript:alert(1)']),
 ];
 $result['consumerErrors'] = file_get_contents($errors);
 $result['styles']         = $styles;

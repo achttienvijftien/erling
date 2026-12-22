@@ -40,6 +40,8 @@ Component::render('@fixture/ui/List', [
     }),
 ]);
 
+Component::render('@fixture/ui/Contact', ['href' => fn() => $attributes['url'] ?? '/contact', 'phone' => fn() => '14 035']);
+
 foreach (['Street', 'City'] as $label) {
     Component::render('@fixture/ui/AutoField', ['children' => fn() => $label]);
 }

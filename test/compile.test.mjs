@@ -327,6 +327,11 @@ describe('runtime round trip', () => {
         assert(result.plain.includes('<svg></svg>'));
     });
 
+    it('escapes a value as a URL where it is the address, and as text everywhere else', () => {
+        assert(result.plain.includes('<a href="/contact#esc_url" title="/contact">/contact</a><a href="tel:14 035">call</a>'), result.plain);
+        assert(result.script.includes('<a href="" title="javascript:alert(1)">javascript:alert(1)</a>'), result.script);
+    });
+
     it('resolves each enum value to its own part', () => {
         assert.match(result.fancy, /ui-button--fancy/);
         assert.match(result.bogus, /ui-button--plain/);

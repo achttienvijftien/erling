@@ -81,7 +81,7 @@ final class Component {
      * Echo the compiled part of a component, resolving the file the build derived from this call site.
      *
      * @param string $component Package-qualified component name ("@scope/package/Component"), as a literal (the build reads it from this call site).
-     * @param array<string, mixed> $props Component props as literals; nested elements as ["<package>/<Component>", [props], ...children] descriptors, runtime values in closures (fn() => ...), whose results are HTML-escaped by the part — pass untrusted URLs through esc_url_raw() inside the closure.
+     * @param array<string, mixed> $props Component props as literals; nested elements as ["<package>/<Component>", [props], ...children] descriptors, runtime values in closures (fn() => ...), whose results the part escapes as text, or as a URL where they are the address in an attribute such as href.
      */
     public static function render(string $component, array $props = []): void {
         [$props, $dynamic] = PartIdentity::mark($props);

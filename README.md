@@ -44,7 +44,7 @@ What a prop value becomes:
 | Prop value | In the part |
 | --- | --- |
 | A literal: string, number, boolean or array | Compiled into the markup. |
-| `fn() => $value` | A hole, escaped with `esc_html()`. |
+| `fn() => $value` | A hole, escaped with `esc_html()`, or with `esc_url()` where it is the address in an attribute such as `href` or `src`. |
 | `Component::html(fn() => $html)` | A hole, filtered with `wp_kses_post()`. |
 | `Component::raw(fn() => $markup)` | A hole echoed as it is, only for markup the build generated, such as `Component::icon()`. |
 | `Component::slot(function () { … })` | A hole where the closure echoes its own markup, usually more `Component::render()` calls. |
@@ -52,7 +52,8 @@ What a prop value becomes:
 | `...Component::when($condition, [props], [props])` | One part per group of props; the current one is picked at runtime. |
 | `['<package>/<Component>', [props], ...children]` | A nested element, compiled into the same part. |
 
-Holes are escaped as text, so pass an untrusted URL through `esc_url_raw()` inside its closure.
+`esc_url()` empties an address with a protocol WordPress doesn't allow, such as `javascript:` or `data:`, and puts
+`http://` before one that has no protocol and doesn't start with `/`, `#` or `?`.
 
 The build reads calls without running them, so:
 

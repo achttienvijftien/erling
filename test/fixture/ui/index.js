@@ -22,6 +22,9 @@ exports.Field = ({ id, children }) => h('div', null, h('label', { htmlFor: id },
 
 exports.Twice = ({ children }) => h('div', null, h('p', null, children), h('p', null, children));
 
+// Prints one prop as an address and as text, and another behind a fixed start.
+exports.Contact = ({ href, phone }) => h('p', null, h('a', { href, title: href }, href), h('a', { href: `tel:${phone}` }, 'call'));
+
 // These make their own ids, the way form fields do.
 
 exports.AutoField = ({ children }) => {
