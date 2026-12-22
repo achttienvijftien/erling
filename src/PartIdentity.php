@@ -44,10 +44,11 @@ final class PartIdentity {
 
             if ($value instanceof \Closure) {
                 $props[$key]    = "%%{$path}%%";
-                $dynamic[$path] = $value;
+                $dynamic[$path] = self::once($value);
             } elseif (is_object($value) && isset(self::MARKER_TYPES[$value::class])) {
                 $props[$key]    = '%%' . self::MARKER_TYPES[$value::class] . $path . '%%';
-                $dynamic[$path] = $value->closure;
+                // A slot prints its markup instead of returning it, so it has to run in every place.
+                $dynamic[$path] = $value instanceof SlotValue ? $value->closure : self::once($value->closure);
             } elseif (is_array($value)) {
                 if (self::isElementWithProps($value)) {
                     ksort($value[1], SORT_STRING);
@@ -58,6 +59,15 @@ final class PartIdentity {
         }
 
         return [$props, $dynamic];
+    }
+
+    /**
+     * The closure with its result remembered, because a component can print one prop in several places, such as an id.
+     */
+    private static function once(\Closure $closure): \Closure {
+        return static function () use ($closure, &$result): mixed {
+            return ($result ??= [$closure()])[0];
+        };
     }
 
     /**

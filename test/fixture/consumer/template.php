@@ -40,6 +40,17 @@ Component::render('@fixture/ui/List', [
     }),
 ]);
 
+$fieldNumber = 0;
+
+Component::render('@fixture/ui/Field', [
+    'id'       => function () use (&$fieldNumber) {
+        return 'field-' . ++$fieldNumber;
+    },
+    'children' => 'Name',
+]);
+
+Component::render('@fixture/ui/Twice', ['children' => Component::slot(fn() => Component::render('@fixture/ui/Label', ['children' => fn() => 'again']))]);
+
 Component::render('@fixture/ui/Tagged', [
     ...Component::when(!empty($attributes['label']), ['aria-label' => fn() => $attributes['label']]),
 ]);

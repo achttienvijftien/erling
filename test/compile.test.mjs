@@ -323,6 +323,14 @@ describe('runtime round trip', () => {
         assert(html.includes('<ul class="ui-list"><li class="ui-item">one</li><li class="ui-item">&lt;b&gt;x&lt;/b&gt;</li><li class="ui-item">three</li></ul>'));
     });
 
+    it('prints one value wherever a component repeats a prop', () => {
+        assert(result.plain.includes('<label for="field-1">Name</label><input id="field-1"/>'), result.plain);
+    });
+
+    it('prints a slot in full wherever a component repeats it', () => {
+        assert.strictEqual(result.plain.match(/<p><span class="ui-label">again<\/span>\s*<\/p>/g)?.length, 2, result.plain);
+    });
+
     it('picks the shape of a when group at runtime', () => {
         assert(result.label.includes('<span aria-label="Hi &lt;there&gt;">x</span>'));
         assert(result.plain.includes('<span>x</span>'));

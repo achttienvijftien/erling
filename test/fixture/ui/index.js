@@ -16,6 +16,12 @@ exports.Item = ({ children }) => h('li', { className: 'ui-item' }, children);
 
 exports.Tagged = (props) => h('span', { 'aria-label': props['aria-label'] }, 'x');
 
+// These print one prop in two places.
+
+exports.Field = ({ id, children }) => h('div', null, h('label', { htmlFor: id }, children), h('input', { id }));
+
+exports.Twice = ({ children }) => h('div', null, h('p', null, children), h('p', null, children));
+
 // Islands: each holds client state, in its own body, in a child component or in a custom hook.
 
 exports.Toggle = ({ children }) => {
