@@ -83,6 +83,9 @@ node vendor/achttienvijftien/erling/bin/cli.mjs compile --root src --parts parts
 A compile removes the parts an earlier run wrote that no call uses any more. Commit the parts with
 your code, or run the build when you deploy.
 
+A new minor version of Erling, such as 0.2 after 0.1, can name the parts differently, so compile again
+after updating to one. A patch release never does.
+
 The other commands:
 
 - `icons --source <module.js> --out <file.php>` renders the icon components a module exports into a

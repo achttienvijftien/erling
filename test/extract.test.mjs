@@ -177,6 +177,23 @@ spl_autoload_register(static function (string $class): void {
         assert.strictEqual(parts.length, 1);
     });
 
+    // Sites hold parts compiled earlier, so a patch release that names one differently makes it disappear there: change these names only in a new minor version.
+    it('names the parts as every release of this minor version does', () => {
+        const names = partsOf(
+            "Component::render('@fixture/ui/Label');",
+            "Component::render('plain-package/Label', ['text' => 'é </b>', 'count' => 2, 'ratio' => 0.5, 'on' => true, 'none' => null, 'style' => ['margin' => '0']]);",
+            "Component::render('@fixture/ui/Label', ['title' => fn() => $a, 'html' => Component::html(fn() => $b), 'raw' => Component::raw(fn() => $c), 'slot' => Component::slot(fn() => print($d))]);",
+            "Component::render('@fixture/ui/Button', ['tone' => Component::enum(['plain', 'fancy'], $tone), 'children' => [['@fixture/ui/Label', ['tone' => 'a', 'id' => 'x'], fn() => $e]]]);"
+        ).map((f) => f.name);
+        assert.deepStrictEqual(names, [
+            'fixture-ui-label-f36ac3eb',
+            'plain-package-label-529543f2',
+            'fixture-ui-label-3ea4bac1',
+            'fixture-ui-button-3e4a7200',
+            'fixture-ui-button-4829936f',
+        ]);
+    });
+
     it('keeps the order of children and of nested data, where it has a meaning', () => {
         const parts = partsOf(
             "Component::render('@fixture/ui/Label', ['style' => ['marginTop' => '1px', 'margin' => '0']]);",
