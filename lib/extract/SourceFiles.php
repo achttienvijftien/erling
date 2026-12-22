@@ -1,6 +1,6 @@
 <?php
 /**
- * Lists the PHP files of a consumer that may contain call sites.
+ * Lists the files of a consumer that may contain call sites.
  *
  * @package AchttienVijftien\Erling
  */
@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace AchttienVijftien\Erling\Extract;
 
+use AchttienVijftien\Erling\Extract\Templating\Engine;
 use FilesystemIterator;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
@@ -20,12 +21,13 @@ final class SourceFiles {
     private const SKIPPED_DIRECTORIES = ['node_modules', 'vendor'];
 
     /**
-     * The path of every PHP file under the root, skipping dependency directories and the excluded ones.
+     * Every file under the root that an engine supports, as path => the first engine that does, skipping dependency directories and the excluded ones.
      *
+     * @param Engine[] $engines
      * @param string[] $excluded Directories to skip, relative to the root.
-     * @return iterable<string>
+     * @return iterable<string, Engine>
      */
-    public static function under(string $root, array $excluded = []): iterable {
+    public static function under(string $root, array $engines, array $excluded = []): iterable {
         $excluded    = array_map(fn(string $dir) => trim($dir, '/'), $excluded);
         $directories = new RecursiveCallbackFilterIterator(
             new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
@@ -35,8 +37,11 @@ final class SourceFiles {
         );
 
         foreach (new RecursiveIteratorIterator($directories) as $file) {
-            if ($file->getExtension() === 'php') {
-                yield $file->getPathname();
+            foreach ($engines as $engine) {
+                if ($engine->supports($file->getPathname())) {
+                    yield $file->getPathname() => $engine;
+                    break;
+                }
             }
         }
     }

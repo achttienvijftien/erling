@@ -11,19 +11,19 @@ namespace AchttienVijftien\Erling\Extract\Templating;
 
 use AchttienVijftien\Erling\Extract\Rejected;
 
-final class Blade {
+final class Blade implements Engine {
 
     /**
      * Whether a file is a Blade template, whose PHP sits in directives that the parser only reads once they are PHP tags.
      */
-    public static function supports(string $file): bool {
+    public function supports(string $file): bool {
         return str_ends_with($file, '.blade.php');
     }
 
     /**
      * The template with its @php blocks, @php(...) statements and @use(...) imports as PHP tags, every line staying where it was.
      */
-    public static function toPhp(string $template): string {
+    public function toPhp(string $template): string {
         // Blade drops its comments, and prints verbatim blocks and what an @ escapes as text, so nothing in them runs.
         $template = preg_replace_callback(
             '/\{\{--.*?--\}\}|(?<!@)@verbatim\b.*?@endverbatim\b|@@php\b.*?@@endphp\b|@\{\{.*?\}\}|@\{!!.*?!!\}/s',

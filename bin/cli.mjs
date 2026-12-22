@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 // Component bundles may import their stylesheet, which Node cannot load; the css is collected separately.
 import '../lib/compile/css-imports.mjs';
 
-const USAGE = 'Usage: erling <compile|icons|extract> [--root <dir>] [--exclude <dir>]... [--parts <dir>] [--modules <dir>] [--entry <file>] [--handle <name>] [--source <module.js>] [--out <file.php>]';
+const USAGE = 'Usage: erling <compile|icons|extract> [--root <dir>] [--exclude <dir>]... [--engine <class>]... [--parts <dir>] [--modules <dir>] [--entry <file>] [--handle <name>] [--source <module.js>] [--out <file.php>]';
 const [command, ...rest] = process.argv.slice(2);
 
 let flags;
@@ -21,6 +21,7 @@ try {
         options: {
             ...Object.fromEntries(['root', 'parts', 'modules', 'entry', 'handle', 'source', 'out'].map((name) => [name, { type: 'string' }])),
             exclude: { type: 'string', multiple: true },
+            engine: { type: 'string', multiple: true },
         },
     }));
 } catch (error) {
@@ -39,7 +40,7 @@ try {
             await (await import(join(libDir, 'icons.mjs'))).default(flags);
             break;
         case 'extract':
-            process.stdout.write((await import(join(libDir, 'extract.mjs'))).callSitesJson(resolve(flags.root ?? process.cwd()), flags.exclude));
+            process.stdout.write((await import(join(libDir, 'extract.mjs'))).callSitesJson(resolve(flags.root ?? process.cwd()), flags));
             break;
         default:
             console.error(USAGE);

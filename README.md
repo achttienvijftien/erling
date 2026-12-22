@@ -78,6 +78,7 @@ node vendor/achttienvijftien/erling/bin/cli.mjs compile --root src --parts parts
 | `--root <dir>` | current directory | Where to find calls, in `.php` files including Blade templates. |
 | `--parts <dir>` | `<root>/parts` | Where to write the parts and stylesheets. |
 | `--exclude <dir>` | | A directory under the root to skip; repeatable. |
+| `--engine <class>` | | A PHP class that reads another template language; repeatable. |
 | `--modules <dir>` | current directory | Where the component packages and React are installed. |
 | `--entry <file>` | | Where to write the browser entry for islands. |
 | `--handle <name>` | `erling-islands` | The script handle that parts with islands enqueue. |
@@ -93,6 +94,18 @@ The other commands:
 - `icons --source <module.js> --out <file.php>` renders the icon components a module exports into a
   PHP map for `Component::icon()`.
 - `extract --root <dir>` prints the calls it finds as JSON, which helps when a call isn't picked up.
+
+### Other template languages
+
+The build reads PHP and Blade. For another language, write a class that implements
+`AchttienVijftien\Erling\Extract\Templating\Engine`, make sure Composer can load it, and pass its name
+as `--engine 'App\Latte'`:
+
+- `supports($file)` tells whether a file is a template in that language, usually by its extension;
+- `toPhp($template)` returns PHP source that makes the same `Component` calls, each on its own line in
+  the template so that errors name the right one, and throws a `Rejected` for a call it can't read.
+
+Your engine goes before the built-in ones, so it can also take over their files.
 
 ## WordPress
 

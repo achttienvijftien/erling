@@ -1,42 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { after, describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
 import assert from 'node:assert';
 
-const pkgDir = fileURLToPath(new URL('..', import.meta.url));
-const cli = join(pkgDir, 'bin/cli.mjs');
-
-// A scan root outside the package holding the given files, as relative path → content; removed after the tests.
-const temporaryRoots = [];
-after(() => temporaryRoots.forEach((root) => rmSync(root, { recursive: true, force: true })));
-const temporaryRoot = (files) => {
-    const root = mkdtempSync(join(tmpdir(), 'erling-'));
-    temporaryRoots.push(root);
-    for (const [path, content] of Object.entries(files)) {
-        mkdirSync(join(root, path, '..'), { recursive: true });
-        writeFileSync(join(root, path), content);
-    }
-    return root;
-};
-const template = (call) => `<?php\nuse AchttienVijftien\\Erling\\Component;\n\n${call}\n`;
-
-// The Composer autoloader that provides the parser, found from the package upwards as the extractor does.
-const parserAutoloader = () => {
-    for (let dir = pkgDir; dir !== dirname(dir); dir = dirname(dir)) {
-        if (existsSync(join(dir, 'vendor/autoload.php'))) {
-            return join(dir, 'vendor/autoload.php');
-        }
-    }
-    throw new Error('No vendor/autoload.php was found above the package.');
-};
-
-const extract = (name) => {
-    const run = spawnSync('php', [join(pkgDir, 'lib/extract.php'), join(pkgDir, 'test/fixture/cases', name)], { encoding: 'utf8' });
-    return { ...run, parts: run.status === 0 ? JSON.parse(run.stdout) : null };
-};
+import { cli, extract, parserAutoloader, pkgDir, template, temporaryRoot } from './extractor.mjs';
 
 describe('extract rejects', () => {
     // Case directory → text the error must contain.
@@ -87,7 +54,7 @@ describe('extract accepts', () => {
     it('leaves an excluded directory unscanned', () => {
         const root = join(pkgDir, 'test/fixture/cases/accept-excluded-dir');
         const all = JSON.parse(spawnSync('php', [join(pkgDir, 'lib/extract.php'), root], { encoding: 'utf8' }).stdout);
-        const kept = JSON.parse(spawnSync('php', [join(pkgDir, 'lib/extract.php'), root, 'build/'], { encoding: 'utf8' }).stdout);
+        const kept = JSON.parse(spawnSync('php', [join(pkgDir, 'lib/extract.php'), '--exclude=build/', root], { encoding: 'utf8' }).stdout);
         assert.deepStrictEqual(all.map((f) => f.file).sort(), ['build/template.php', 'template.php']);
         assert.deepStrictEqual(kept.map((f) => f.file), ['template.php']);
     });
@@ -100,55 +67,6 @@ describe('extract accepts', () => {
         const outside = spawnSync('node', [cli, 'extract', '--root', root, '--exclude', '../accept-slot'], { encoding: 'utf8' });
         assert.strictEqual(outside.status, 1);
         assert.match(outside.stderr, /^erling: --exclude \.\.\/accept-slot is not a directory under the root/);
-    });
-
-    it('reads the @php directives of a Blade template, at their own lines', () => {
-        const run = extract('accept-blade');
-        assert.strictEqual(run.status, 0, run.stderr);
-        assert.deepStrictEqual(run.parts.map((f) => [f.file, f.line, f.props.children]), [
-            ['template.blade.php', 16, 'block'],
-            ['template.blade.php', 19, 'statement'],
-        ]);
-    });
-
-    // One Blade template, extracted.
-    const extractBlade = (blade) => spawnSync('php', [join(pkgDir, 'lib/extract.php'), temporaryRoot({ 'template.blade.php': blade })], { encoding: 'utf8' });
-
-    it('reads an @use import, as Laravel and as BladeOne write it', () => {
-        const imports = {
-            "@use('AchttienVijftien\\Erling\\Component')": 'Component',
-            "@use('AchttienVijftien\\Erling\\Component', 'Part')": 'Part',
-            "@use('AchttienVijftien\\Erling\\{Component, PartIdentity}')": 'Component',
-            '@use(AchttienVijftien\\Erling\\Component)': 'Component',
-            '@use(App\\User, AchttienVijftien\\Erling\\Component)': 'Component',
-        };
-        for (const [line, name] of Object.entries(imports)) {
-            const run = extractBlade(`${line}\n@php ${name}::render('@fixture/ui/Label'); @endphp\n`);
-            assert.strictEqual(run.status, 0, run.stderr);
-            assert.deepStrictEqual(JSON.parse(run.stdout).map((f) => f.line), [2], line);
-        }
-    });
-
-    it('refuses a call that Blade runs outside a @php block, naming its line', () => {
-        const calls = {
-            "{!! Component::render('@fixture/ui/Label') !!}": 'Component::render()',
-            "{{ \\AchttienVijftien\\Erling\\Component::render('@fixture/ui/Label') }}": 'Component::render()',
-            "@include('card', ['label' => Component::render('@fixture/ui/Label')])": 'Component::render()',
-            "{!! Component::style('@fixture/ui') !!}": 'Component::style()',
-        };
-        for (const [call, method] of Object.entries(calls)) {
-            const run = extractBlade(`@use(AchttienVijftien\\Erling\\Component)\n<div>\n\t<p>x</p>${call}\n</div>\n`);
-            assert.strictEqual(run.status, 1, call);
-            assert(run.stderr.startsWith(`template.blade.php:3: ${method} is called outside a @php block`), run.stderr);
-        }
-    });
-
-    it('leaves a call alone that is on another class or that Blade does not run', () => {
-        const run = extractBlade(
-            "{!! App\\Component::render('x') !!}\n{!! WebComponent::render('x') !!}\n{{-- {!! Component::render('x') !!} --}}\n@verbatim {!! Component::render('x') !!} @endverbatim\n@{{ Component::render('x') }}\n@{!! Component::render('x') !!}\n"
-        );
-        assert.strictEqual(run.status, 0, run.stderr);
-        assert.deepStrictEqual(JSON.parse(run.stdout), []);
     });
 
     it('lists the stylesheet a Component::style call asks for, once per package', () => {
