@@ -1,6 +1,6 @@
 {
     "name": "@achttienvijftien/erling",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Build-compiled design-system component parts for WordPress, with interactive islands.",
     "type": "module",
     "license": "EUPL-1.2",
