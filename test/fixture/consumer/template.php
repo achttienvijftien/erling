@@ -77,3 +77,13 @@ Component::render('@fixture/ui/Disclosure', [
     'href'     => fn() => 'javascript:alert(1)',
     'children' => Component::slot(fn() => Component::render('@fixture/ui/Signup', ['children' => fn() => 'Hidden'])),
 ]);
+
+$timesRead = 0;
+
+Component::render('@fixture/ui/Card', [
+    'title' => Component::optional(fn() => $attributes['label'] ?? ''),
+    'body'  => Component::optional(Component::html(function () use ($attributes, &$timesRead) {
+        $timesRead++;
+        return isset($attributes['label']) ? "<em>{$timesRead}</em>" : "\n";
+    })),
+]);

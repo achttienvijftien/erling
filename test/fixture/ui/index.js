@@ -25,6 +25,9 @@ exports.Twice = ({ children }) => h('div', null, h('p', null, children), h('p', 
 // Prints one prop as an address and as text, and another behind a fixed start.
 exports.Contact = ({ href, phone }) => h('p', null, h('a', { href, title: href }, href), h('a', { href: `tel:${phone}` }, 'call'));
 
+// Leaves out its wrapper when there is nothing to put in it.
+exports.Card = ({ title, body }) => h('section', null, title && h('h2', null, title), body && h('div', { className: 'ui-card' }, body, h('hr'), body));
+
 // These make their own ids, the way form fields do.
 
 exports.AutoField = ({ children }) => {

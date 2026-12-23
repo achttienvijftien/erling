@@ -25,6 +25,9 @@ describe('extract rejects', () => {
         'closure-in-concat': 'must stand on its own',
         'evaluation-error': 'Modulo by zero',
         'style-variable': 'one string literal',
+        'optional-literal': 'takes an inline closure',
+        'optional-slot': 'or one in Component::html() or raw()',
+        'optional-in-list': 'cannot be an item of a list',
     };
 
     for (const [name, explanation] of Object.entries(cases)) {
@@ -40,7 +43,7 @@ describe('extract rejects', () => {
 
 describe('extract accepts', () => {
     // Case directory → number of parts it must yield.
-    const cases = { 'trailing-comma': 1, 'uppercase-method': 1, 'aliased-import': 1, 'fully-qualified': 1, 'comment-apostrophe': 1, 'commented-out': 0, 'other-class': 0, 'nested-enum': 3, 'hyphenated-key': 1, slot: 1, 'when-as-value': 2 };
+    const cases = { 'trailing-comma': 1, 'uppercase-method': 1, 'aliased-import': 1, 'fully-qualified': 1, 'comment-apostrophe': 1, 'commented-out': 0, 'other-class': 0, 'nested-enum': 3, 'hyphenated-key': 1, slot: 1, 'when-as-value': 2, optional: 2 };
 
     for (const [name, count] of Object.entries(cases)) {
         it(name, () => {
@@ -133,6 +136,11 @@ spl_autoload_register(static function (string $class): void {
             "Component::render('@fixture/ui/Button', ['children' => [['@fixture/ui/Label', ['tone' => 'a', 'id' => 'x'], 'text']], 'title' => fn() => $a, 'tone' => 'fancy']);"
         );
         assert.strictEqual(parts.length, 1);
+    });
+
+    it('gives an optional value the parts that writing out both shapes gives', () => {
+        const names = (props) => partsOf(`Component::render('@fixture/ui/Heading', ['id' => 'x', ${props}]);`).map((f) => f.name);
+        assert.deepStrictEqual(names("'title' => Component::optional(fn() => $a)"), [names("'title' => fn() => $a"), names('')].flat());
     });
 
     // Sites hold parts compiled earlier, so a patch release that names one differently makes it disappear there: change these names only in a new minor version.

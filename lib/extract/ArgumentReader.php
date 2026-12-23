@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace AchttienVijftien\Erling\Extract;
 
 use AchttienVijftien\Erling\ValueType\HtmlValue;
+use AchttienVijftien\Erling\ValueType\OptionalValue;
 use AchttienVijftien\Erling\ValueType\RawValue;
 use AchttienVijftien\Erling\ValueType\SlotValue;
 use PhpParser\ConstExprEvaluator;
@@ -77,7 +78,7 @@ final class ArgumentReader {
         $hole = self::holeFor($expr);
 
         if (!Ast::standsAlone($expr)) {
-            throw new Rejected("`" . self::codeOf($expr) . "` is part of a larger expression; a runtime value, Component::enum() or Component::when() must stand on its own as a value", $expr->getStartLine());
+            throw new Rejected("`" . self::codeOf($expr) . "` is part of a larger expression; a runtime value or a Component method such as enum() must stand on its own as a value", $expr->getStartLine());
         }
 
         return $hole;
@@ -87,15 +88,23 @@ final class ArgumentReader {
      * What a non-literal expression stands for: a hole as its runtime value type, an enum as a placeholder, or a rejection.
      */
     private static function holeFor(Expr $expr): mixed {
-        // A bare closure is a text hole.
+        // A bare closure is a text hole, and what stands in for its value is not empty, so that an optional one is kept.
         if (Ast::isInlineClosure($expr)) {
-            return fn() => null;
+            return static fn() => 'x';
         }
 
         foreach (self::HOLE_TYPES as $method => $class) {
             if (Ast::isComponentCall($expr, $method) && Ast::hasPlainArgs($expr, 1) && Ast::isInlineClosure($expr->args[0]->value)) {
-                return new $class(fn() => null);
+                return new $class(static fn() => 'x');
             }
+        }
+
+        if (Ast::isComponentCall($expr, 'optional') && Ast::hasPlainArgs($expr, 1)) {
+            $value = self::evaluator()->evaluateSilently($expr->args[0]->value);
+            if ($value instanceof \Closure || $value instanceof HtmlValue || $value instanceof RawValue) {
+                return new OptionalValue($value);
+            }
+            throw new Rejected('Component::optional() takes an inline closure (fn() => ...), or one in Component::html() or raw()', $expr->getStartLine());
         }
 
         // Component::enum() lists its values as literals; its second argument is the runtime value and is not read here.

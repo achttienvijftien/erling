@@ -1,6 +1,6 @@
 <?php
 /**
- * Expands props holding enum and when placeholders into every plain variant the compiler has to build.
+ * Expands props holding enum and when placeholders or optional values into every plain variant the compiler has to build.
  *
  * @package AchttienVijftien\Erling
  */
@@ -8,6 +8,8 @@
 declare(strict_types=1);
 
 namespace AchttienVijftien\Erling\Extract;
+
+use AchttienVijftien\Erling\ValueType\OptionalValue;
 
 final class Variants {
 
@@ -41,13 +43,20 @@ final class Variants {
     }
 
     /**
-     * The alternative sets of entries one array item can contribute: its own key with each variant of its value, or a when group's branches.
+     * The alternative sets of entries one array item can contribute: its own key with each variant of its value, its key or nothing for an optional value, or a when group's branches.
      *
      * @return array<int, array<string|int, mixed>>
      */
     private static function alternatives(string|int $key, mixed $item): array {
         if ($item instanceof WhenPlaceholder) {
             return [...self::of($item->then), ...self::of($item->else)];
+        }
+
+        if ($item instanceof OptionalValue) {
+            if (is_int($key)) {
+                throw new Rejected('Component::optional() leaves out a prop, so it cannot be an item of a list');
+            }
+            return [[$key => $item], []];
         }
 
         return array_map(fn(mixed $variant) => [$key => $variant], self::of($item));

@@ -76,7 +76,7 @@ function wp_kses_post(string $html): string {
     return "<!--kses-->{$html}";
 }
 
-foreach (['ValueType/HtmlValue', 'ValueType/RawValue', 'ValueType/SlotValue', 'PartIdentity', 'Component'] as $class) {
+foreach (['ValueType/HtmlValue', 'ValueType/OptionalValue', 'ValueType/RawValue', 'ValueType/SlotValue', 'PartIdentity', 'Component'] as $class) {
     require __DIR__ . "/../src/{$class}.php";
 }
 

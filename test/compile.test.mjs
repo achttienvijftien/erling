@@ -93,7 +93,9 @@ describe('build-time checks', () => {
     const rejected = [
         ['a prop the component transforms', 'build-transformed-prop', 'title'],
         ['a prop the component trims', 'build-trimmed-value', 'surrounding spaces'],
-        ['markup that disappears when a value is empty', 'build-empty-value', 'title'],
+        ['markup that disappears when a value is empty', 'build-empty-value', 'Component::optional()'],
+        ['a slot whose wrapper disappears when it prints nothing', 'build-empty-slot', '[Component::slot(…)]'],
+        ['a value that can be empty in one of the calls that share a part', 'build-empty-beside-optional', 'Component::optional()'],
         ['markup that depends on a value being a URL', 'build-url-value', 'href'],
         ['a slot whose parent wraps each child', 'build-wrapped-slot', 'children'],
         ['markup containing a PHP open tag', 'build-php-tag', '<?'],
@@ -114,6 +116,13 @@ describe('build-time checks', () => {
     it('accepts per-child wrapping of a text hole', () => {
         assert.strictEqual(compileCase('accept-wrapped-text').status, 0);
     });
+
+    for (const name of ['accept-optional', 'accept-slot-in-array']) {
+        it(name.replaceAll('-', ' '), () => {
+            const result = compileCase(name);
+            assert.strictEqual(result.status, 0, result.stderr);
+        });
+    }
 
     it('compiles a hyphenated key', () => {
         const result = compileCase('accept-hyphenated-attr');
@@ -360,6 +369,12 @@ describe('runtime round trip', () => {
     it('picks the shape of a when group at runtime', () => {
         assert(result.label.includes('<span aria-label="Hi &lt;there&gt;">x</span>'));
         assert(result.plain.includes('<span>x</span>'));
+    });
+
+    it('leaves out an optional prop when its value is empty', () => {
+        const section = (html) => html.match(/<section>.*?<\/section>/s)[0].replaceAll('\n', '');
+        assert.strictEqual(section(result.plain), '<section></section>');
+        assert.strictEqual(section(result.label), '<section><h2>Hi &lt;there&gt;</h2><div class="ui-card"><!--kses--><em>1</em><hr/><!--kses--><em>1</em></div></section>');
     });
 
     it('reports a missing part once, in the log and as a debug warning', () => {

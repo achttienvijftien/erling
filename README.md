@@ -48,6 +48,7 @@ What a prop value becomes:
 | `Component::html(fn() => $html)` | A hole, filtered with `wp_kses_post()`. |
 | `Component::raw(fn() => $markup)` | A hole echoed as it is, only for markup the build generated, such as `Component::icon()`. |
 | `Component::slot(function () { … })` | A hole where the closure echoes its own markup, usually more `Component::render()` calls. |
+| `Component::optional(fn() => $value)` | A hole, also around `html` or `raw`, and one part without the prop for when the value is empty. |
 | `Component::enum(['a', 'b'], $value)` | One part per value; the current one is picked at runtime. |
 | `...Component::when($condition, [props], [props])` | One part per group of props; the current one is picked at runtime. |
 | `['<package>/<Component>', [props], ...children]` | A nested element, compiled into the same part. |
@@ -62,8 +63,9 @@ The build reads calls without running them, so:
   `{!! !!}` or the arguments of another directive;
 - `html`, `raw` and `slot` take a closure or arrow function written in the call;
 - `enum` takes a list of literal values;
-- a hole's value can't change the markup around it: use `enum` or `when` for props that change
-  the structure. The build checks this with sample values;
+- a hole's value can't change the markup around it: use `optional` for a value that can be
+  empty, and `enum` or `when` for other props that change the structure. The build checks
+  this with sample values;
 - an island gets its runtime values as text. Content from `html`, `raw` and `slot` sits in an `<erling-slot>`
   element there, which React leaves alone. An address the component doesn't show at first is only
   escaped as a URL when its prop has a name such as `href` or `src`.

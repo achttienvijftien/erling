@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace AchttienVijftien\Erling;
 
 use AchttienVijftien\Erling\ValueType\HtmlValue;
+use AchttienVijftien\Erling\ValueType\OptionalValue;
 use AchttienVijftien\Erling\ValueType\RawValue;
 use AchttienVijftien\Erling\ValueType\SlotValue;
 
@@ -34,6 +35,15 @@ final class Component {
      */
     public static function slot(\Closure $closure): SlotValue {
         return new SlotValue($closure);
+    }
+
+    /**
+     * Mark a runtime value as one that can be empty: the build compiles a part with the prop and one without it, and an empty value leaves the prop out.
+     *
+     * @param \Closure|HtmlValue|RawValue $value The closure, or what html() or raw() returns.
+     */
+    public static function optional(\Closure|HtmlValue|RawValue $value): OptionalValue {
+        return new OptionalValue($value);
     }
 
     /**

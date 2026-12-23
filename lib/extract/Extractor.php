@@ -53,9 +53,9 @@ final class Extractor {
                         continue;
                     }
 
-                    // A part that several call sites share is listed once, under its name.
+                    // A part that several call sites share is listed once, unless they differ in which values can be empty, which the build checks for each.
                     foreach (Parts::of($call) as $part) {
-                        $parts[$part['name']] = $part + ['file' => $file, 'line' => $call->getStartLine()];
+                        $parts[implode(' ', [$part['name'], ...$part['filled']])] = $part + ['file' => $file, 'line' => $call->getStartLine()];
                     }
                 } catch (ConstExprEvaluationException $error) {
                     $line = ($error instanceof Rejected ? $error->sourceLine : null) ?? $call->getStartLine();

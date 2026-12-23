@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace AchttienVijftien\Erling;
 
 use AchttienVijftien\Erling\ValueType\HtmlValue;
+use AchttienVijftien\Erling\ValueType\OptionalValue;
 use AchttienVijftien\Erling\ValueType\RawValue;
 use AchttienVijftien\Erling\ValueType\SlotValue;
 
@@ -42,6 +43,14 @@ final class PartIdentity {
         foreach ($props as $key => $value) {
             $path = $prefix === '' ? (string) $key : "{$prefix}.{$key}";
 
+            if ($value instanceof OptionalValue) {
+                $value = self::filled($value->value);
+                if ($value === null) {
+                    unset($props[$key]);
+                    continue;
+                }
+            }
+
             if ($value instanceof \Closure) {
                 $props[$key]    = "%%{$path}%%";
                 $dynamic[$path] = self::once($value);
@@ -68,6 +77,18 @@ final class PartIdentity {
         return static function () use ($closure, &$result): mixed {
             return ($result ??= [$closure()])[0];
         };
+    }
+
+    /**
+     * An optional value with the result it was read for remembered, or null when that is empty.
+     */
+    private static function filled(\Closure|HtmlValue|RawValue $value): \Closure|HtmlValue|RawValue|null {
+        $closure = self::once($value instanceof \Closure ? $value : $value->closure);
+        if (trim((string) $closure()) === '') {
+            return null;
+        }
+
+        return $value instanceof \Closure ? $closure : new ($value::class)($closure);
     }
 
     /**
