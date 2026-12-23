@@ -24,7 +24,7 @@ const compileCase = (name, partsDir = join(tmp, 'case-parts', name)) =>
 
 before(() => {
     rmSync(tmp, { recursive: true, force: true });
-    execFileSync('node', [cli, 'compile', '--root', fixture, '--parts', join(tmp, 'parts'), '--modules', pkgDir, '--entry', join(tmp, 'islands.entry.js')], { stdio: 'inherit' });
+    execFileSync('node', [cli, 'compile', '--root', fixture, '--parts', join(tmp, 'parts'), '--modules', pkgDir, '--entry', join(tmp, 'new/islands.entry.js')], { stdio: 'inherit' });
     parts = readdirSync(join(tmp, 'parts'));
     result = JSON.parse(execFileSync('php', [join(pkgDir, 'test/runtime.php'), tmp], { encoding: 'utf8' }));
 });
@@ -52,16 +52,16 @@ describe('compile', () => {
         assert(toggle.includes('<script type="application/json">'));
         assert(toggle.includes("wp_enqueue_script('erling-islands')"));
 
-        const entry = readFileSync(join(tmp, 'islands.entry.js'), 'utf8');
+        const entry = readFileSync(join(tmp, 'new/islands.entry.js'), 'utf8');
         assert(entry.includes("from '@fixture/ui'"));
         assert(entry.includes('mountIslands({'));
     });
 
     it('keeps React imports in the generated entry, not in the browser runtime', () => {
-        const entry = readFileSync(join(tmp, 'islands.entry.js'), 'utf8');
+        const entry = readFileSync(join(tmp, 'new/islands.entry.js'), 'utf8');
         assert(entry.includes("import { hydrateRoot } from 'react-dom/client';"));
         assert(entry.includes('}, { createElement, hydrateRoot });'));
-        assert(entry.includes("import { mountIslands } from '../../islands/mount.js';"), 'the runtime comes from where this package is, which Composer decides');
+        assert(entry.includes("import { mountIslands } from '../../../islands/mount.js';"), 'the runtime comes from where this package is, which Composer decides');
         assert(!/^import .* from '[^.]/m.test(readFileSync(join(pkgDir, 'islands/mount.js'), 'utf8')), 'mount.js imports no packages');
     });
 
